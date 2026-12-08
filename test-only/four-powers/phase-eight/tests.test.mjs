@@ -1,0 +1,60 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {Game,decodeSave,STEP} from '../../../royale/core.mjs';
+import {WORLD_REGIONS,TYPES,regionSurfaces,regionSpawns,regionCamps} from '../../../royale/world.mjs';
+import {BOSSES} from '../../../royale/boss-data.mjs';
+import {stepBoss} from '../../../royale/bosses.mjs';
+import {regionPortals,travelQuote} from '../../../royale-v3-staging/gameplay/portal-layout.mjs';
+import {createPhaseEightSnapshot,createTestSnapshot,TEST_PREFIX} from '../review.mjs';
+import {CloudProfile} from '../profile.mjs';
+import {LocalSession} from '../../../royale/local-coop/session.mjs';
+const fixture=()=>{const g=new Game({save:createPhaseEightSnapshot()});g.started=true;return g;};
+test('Phase 8 advances enemy and boss strength without increasing hero cap',()=>{
+ assert.deepEqual(WORLD_REGIONS.map(r=>r.id),[1,2,3,4,5,6,7,8]);
+ const prior=Object.values(TYPES).filter(t=>t.region===7);
+ for(const t of Object.values(TYPES).filter(t=>t.region===8)){assert.equal(t.level,99);assert.ok(t.hp>Math.max(...prior.map(t=>t.hp)));assert.ok(t.damage>Math.max(...prior.map(t=>t.damage)));}
+ assert.equal(BOSSES[8].hp,BOSSES[7].hp*1.5);assert.ok(BOSSES[8].damage>BOSSES[7].damage);assert.ok(BOSSES[8].speed>BOSSES[7].speed);
+});
+test('Fresh hero starts fully healed in Phase 8 with four upgraded powers',()=>{
+ const g=fixture();assert.equal(g.regionId,8);assert.equal(g.hero.level,99);assert.equal(g.hero.hp,1570);assert.equal(g.hero.hp,g.hero.maxHp);assert.equal(g.healthRoots,10);
+ assert.equal(g.powers.data.equipped.length,4);for(const id of g.powers.data.equipped)assert.equal(g.powers.data.levels[id],20);
+ assert.ok(decodeSave(g.save()));
+});
+test('All spawns fit surfaces and three climb routes have reachable steps',()=>{
+ const surfaces=regionSurfaces(8),spawns=regionSpawns(8);assert.equal(spawns.length,33);
+ for(const [type,x,id] of spawns){assert.ok(TYPES[type]);const s=surfaces.find(s=>s.id===id);assert.ok(s);assert.ok(x>=s.x+TYPES[type].w/2&&x<=s.x+s.w-TYPES[type].w/2);for(const camp of regionCamps(8))if(camp.y===s.y)assert.ok(Math.abs(x-camp.x)>=210);}
+ for(let board=0;board<3;board++){const route=surfaces.filter(s=>s.board===board&&/^citadel-\d-\d$/.test(s.id)).sort((a,b)=>a.tier-b.tier);assert.equal(route.length,4);let y=600;for(let i=0;i<route.length;i++){assert.ok(y-route[i].y<=160);if(i)assert.ok(route[i].x-route[i-1].x-route[i-1].w<=40);y=route[i].y;}}
+});
+test('Phase 7 connects to 8 and Phase 8 retains four portals',()=>{
+ assert.equal(regionPortals(7).find(p=>p.role==='exit').destination.region,8);
+ assert.equal(regionPortals(8).length,4);assert.equal(regionPortals(8).find(p=>p.role==='entrance').destination.region,7);assert.equal(regionPortals(8).find(p=>p.role==='exit').destination.hub,true);
+ assert.equal(travelQuote(fixture(),{region:8,board:0}).cost,3500);
+});
+test('Phase 8 monster health and checkpoint survive save and respawn',()=>{
+ const g=fixture();g.enemies[0].hp-=100;g.hero.hp-=100;const saved=decodeSave(g.save());assert.ok(saved);const loaded=new Game({save:saved});assert.equal(loaded.regionId,8);assert.equal(loaded.enemies[0].hp,g.enemies[0].hp);assert.equal(loaded.hero.hp,g.hero.hp);
+ loaded.respawn();assert.equal(loaded.regionId,8);assert.equal(loaded.hero.hp,loaded.hero.maxHp);
+});
+test('Older test heroes retain appearance, wallet, location and powers',()=>{
+ const old=createTestSnapshot();old.world.unlocked=[1,2,3,4,5,6,7];const before=structuredClone(old),loaded=decodeSave(JSON.stringify(old));assert.ok(loaded);for(const key of ['look','coins','powers'])assert.deepEqual(loaded[key],before[key]);assert.deepEqual(loaded.world.location,before.world.location);assert.deepEqual(old,before);assert.ok(loaded.world.unlocked.includes(8));const bad=structuredClone(old);bad.world.region=9;assert.equal(decodeSave(JSON.stringify(bad)),null);
+});
+test('Every boss pattern has a warning, finite attacks and recovery',()=>{
+ for(let phase=1;phase<=3;phase++)for(let pattern=0;pattern<BOSSES[8].patterns[phase-1].length;pattern++){
+  const g=fixture();g.startBossScene();g.hero.invulnerable=100;const b=g.bossEncounter.boss;b.phase=phase;b.pattern=pattern;b.age=2;stepBoss(g,b,STEP);assert.equal(b.state,'windup');assert.ok(b.attack.warning>=.65);assert.ok(b.attack.recovery>=.8);
+  stepBoss(g,b,b.attack.warning+.01);assert.equal(b.state,'active');for(const p of g.enemyShots)assert.ok(Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.vx)&&Number.isFinite(p.vy));stepBoss(g,b,b.attack.duration+.01);assert.equal(b.state,'recover');stepBoss(g,b,b.attack.recovery+.01);assert.equal(b.state,'idle');
+ }
+});
+test('Final boss stage summons helpers; victory chest can only be claimed once',()=>{
+ const g=fixture();g.startBossScene();const b=g.bossEncounter.boss;b.phase=3;g.stepEncounter(.01);g.stepEncounter(10);assert.equal(g.enemies.filter(e=>e.summoned).length,3);for(const e of g.enemies){e.hp=0;e.state='dead';}assert.ok(g.completeBoss());assert.ok(g.world.bossVictories.includes(8));const save=decodeSave(g.save());assert.ok(save);const loaded=new Game({save});assert.equal(loaded.availableChest().coins,1200);const before=loaded.hero.coins;assert.ok(loaded.claimChest());assert.equal(loaded.hero.coins,before+1200);assert.equal(loaded.claimChest(),false);assert.ok(decodeSave(loaded.save()));
+});
+test('Both local co-op heroes start Phase 8 and share enemies',async()=>{
+ const selections=[0,1].map(i=>({slot:1,profile:{identity:'phase8-'+i,slots:[{slot_number:1,snapshot:createPhaseEightSnapshot(i)}],save:async(_,s)=>assert.ok(decodeSave(JSON.stringify(s)))}}));
+ const session=new LocalSession(selections);session.setPaused(false);for(let i=0;i<120;i++)session.step([{},{}]);for(const g of session.games)assert.equal(g.regionId,8);assert.equal(session.games[0].enemies,session.games[1].enemies);assert.ok((await session.saveAll()).every(r=>r.ok));
+});
+test('Reserved cloud adapter writes only the isolated local namespace',async()=>{
+ const map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>{assert.ok(k.startsWith(TEST_PREFIX));map.set(k,v);}};const profile=new CloudProfile({storage});await profile.login('0000000000');assert.equal(profile.slots[0].snapshot.world.region,8);assert.equal(profile.endpoint,null);await assert.rejects(profile.login('0000000001'));
+});
+test('Production remains seven phases and rejects isolated Phase 8 saves',()=>{
+ const script="import {WORLD_REGIONS} from './royale/world.mjs';import {decodeSave} from './royale/core.mjs';import fs from 'node:fs';console.log(JSON.stringify({ids:WORLD_REGIONS.map(r=>r.id),decoded:!!decodeSave(fs.readFileSync(0,'utf8'))}));";
+ const result=JSON.parse(execFileSync(process.execPath,['--import','./tools/release-build/register.mjs','--input-type=module','-e',script],{input:JSON.stringify(createPhaseEightSnapshot()),encoding:'utf8'}));assert.deepEqual(result,{ids:[1,2,3,4,5,6,7],decoded:false});
+});

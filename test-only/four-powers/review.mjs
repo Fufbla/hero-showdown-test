@@ -22,6 +22,15 @@ export function createTestSnapshot(player=0){
  snapshot.powers=normalizePowers({levels:Object.fromEntries(POWER_IDS.map(id=>[id,1])),equipped:['strength','animalAllies','seismicSmash']},99);
  snapshot.hp=10000;const valid=decodeSave(JSON.stringify(snapshot));if(!valid)throw Error('Test hero failed save validation');return valid;
 }
+export function createPhaseEightSnapshot(player=0){
+ const snapshot=createTestSnapshot(player);
+ snapshot.look.name=player?'Eclipse Hero Two':'Eclipse Hero';
+ snapshot.powers=normalizePowers({...snapshot.powers,levels:{...snapshot.powers.levels,strength:20,fireball:20,animalAllies:20,seismicSmash:20},equipped:['strength','fireball','animalAllies','seismicSmash']},99);
+ snapshot.healthRoots=10;
+ const game=new Game({save:snapshot});game.hero.hp=game.hero.maxHp;
+ game.loadRegion(8,{checkpoint:true});
+ const result=decodeSave(game.save());if(!result)throw Error('Phase 8 hero failed validation');return result;
+}
 export function setReviewLevel(game,id,level,slot=0){
  if(!REVIEW_POWERS.includes(id)||!Number.isInteger(level)||level<1||level>20||slot<0||slot>2)throw Error('Choose a power, level 1–20 and slot 1–3.');
  const data=game.powers.data,levels={...data.levels,[id]:level},equipped=[...data.equipped];
@@ -59,17 +68,26 @@ function controls(getGame,{changed=()=>{},practice=()=>{}}={}){
  targets.onclick=()=>{try{practice();status.textContent='Six targets placed at measured distances. The farthest is outside the largest shockwave.';}catch(e){status.textContent=e.message;}};
  const reset=el('button','Reset test skill points');reset.type='button';
  reset.onclick=async()=>{const game=getGame(),before=structuredClone(game?.powers.data);reset.disabled=true;try{const data=resetTestSkillPoints(game);await changed();status.textContent='All test powers are level 1. '+data.points+' skill points available to spend again.';}catch(e){if(before)game.powers.data=before;status.textContent=e.message;}finally{reset.disabled=false;}};
- box.append(el('p','Your level-99 test hero starts with 88 unspent skill points. Upgrade normally, or reset to level 1 and test again.'),power,level,slot,apply,targets,reset,status);return box;
+ box.append(el('p','Upgrade your test powers normally, or reset to level 1 and test again.'),power,level,slot,apply,targets,reset,status);return box;
 }
 export function installSolo(api){
  document.getElementById('restore-cloud-heroes')?.remove();
  const root=document.getElementById('tree-menu');
  const box=controls(api.getGame,{changed:()=>{const saved=api.persist({manual:true});if(!saved?.ok||saved.skipped)throw Error(saved?.error||'Test level could not be saved.');api.menu.open();api.updateHud();},practice:()=>{arrangeTargets(api.getGame());api.setScreen('play');api.updateHud();}});
  (root.querySelector('.tree-card')||root.firstElementChild||root).append(box);
- const label=el('span','POWER TEST · 0000000000');label.className='four-test-badge';document.querySelector('.top-actions').prepend(label);
+ const label=el('span','PHASE 8 · 0000000000');label.className='four-test-badge';document.querySelector('.top-actions').prepend(label);
  const link=el('a','Test home');link.href='../four-powers-test/';link.className='four-test-home';document.querySelector('.top-actions').prepend(link);
  const old=document.getElementById('roster-title');if(old)old.innerHTML='My <em>Test Heroes.</em>';
  const note=el('p','This separate test hero saves on this browser. Your live heroes and cloud progress are untouched.');note.className='four-test-note';old?.after(note);
+ const phase=el('button','Enter Phase 8');phase.id='enter-phase-eight';phase.type='button';
+ phase.onclick=()=>{
+  const game=api.getGame();if(!game?.started||!game.canTravel()){api.say('Resume and move away from combat before entering Phase 8.');return;}
+  const saved=api.persist({manual:true});if(!saved?.ok||saved.skipped){api.say(saved?.error||'Save your hero before entering Phase 8.');return;}
+  if(game.treeVisit)game.leaveTree();game.loadRegion(8,{checkpoint:true});
+  const arrival=api.persist({manual:true});api.setScreen('play');api.updateHud();
+  api.say(arrival?.ok?'Eclipse Citadel · checkpoint saved.':'Entered Eclipse Citadel. Checkpoint save pending.');
+ };
+ document.getElementById('pause-primary')?.append(phase);
  // Review bridge is only compiled into the isolated test bundle.
  globalThis.fourPowerReview={...api,arrange:()=>arrangeTargets(api.getGame()),set:(id,level,slot=0)=>setReviewLevel(api.getGame(),id,level,slot),
   getCostumeFrame:()=>structuredClone(costumeSprites.lastFrame)};
@@ -96,3 +114,4 @@ export function installCoop(api){
  }
 }
 export {appendPowerPreview} from '../../royale/four-powers/preview.mjs';
+

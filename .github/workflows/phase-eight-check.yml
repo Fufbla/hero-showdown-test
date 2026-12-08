@@ -1,0 +1,31 @@
+name: Verify Hero Royale Phase 8
+on:
+  push:
+    branches: [codex/hero-royale-phase-8]
+  pull_request:
+    paths: ['test-only/four-powers/phase-eight/**']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --prefix tools/release-build
+      - run: npm install --no-save --no-package-lock @napi-rs/canvas@0.1.100 playwright@1.56.1
+      - run: node tools/build-royale-release.cjs
+      - run: node --import ./test-only/four-powers/register.mjs --test test-only/four-powers/phase-eight/tests.test.mjs test-only/four-powers/tests.test.mjs test-only/four-powers/site-entry.test.mjs test-only/four-powers/visual.test.mjs
+      - run: npx playwright install --with-deps chromium
+      - run: node test-only/four-powers/phase-eight/browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase-eight-evidence
+          path: docs/phase-eight/
+          if-no-files-found: ignore

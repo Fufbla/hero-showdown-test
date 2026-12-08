@@ -1,7 +1,7 @@
 // The public test code has never been a cloud credential. This sandbox adapter
 // deliberately has no fetcher, token, network endpoint or production storage key.
 import {decodeSave} from '../../royale/core.mjs';
-import {createTestSnapshot,TEST_CODE,TEST_PREFIX} from './review.mjs';
+import {createPhaseEightSnapshot,TEST_CODE,TEST_PREFIX} from './review.mjs';
 import {preparePowerReset} from '../../royale-v3-staging/power-reset.mjs';
 let counter=0;
 export class SaveConflict extends Error{}
@@ -12,7 +12,7 @@ export class CloudProfile {
  async resetPowers(slot,snapshot){const result=preparePowerReset(snapshot);const row=await this.save(slot,result.snapshot);return {ok:true,...row};}
  async load(){const raw=this.storage.getItem(this.key());
   if(raw){const slots=JSON.parse(raw);if(!Array.isArray(slots)||slots.some(s=>s.snapshot&&!decodeSave(JSON.stringify(s.snapshot))))throw Error('Test checkpoint could not be read; it has been preserved.');this.slots=slots;}
-  else{this.slots=[1,2,3].map(slot=>({slot_number:slot,revision:0,snapshot:slot===1?createTestSnapshot(this.identity.endsWith('p1')?1:0):null}));this.flush();}
+  else{this.slots=[1,2,3].map(slot=>({slot_number:slot,revision:0,snapshot:slot===1?createPhaseEightSnapshot(this.identity.endsWith('p1')?1:0):null}));this.flush();}
   return this.slots;
  }
  flush(){this.storage.setItem(this.key(),JSON.stringify(this.slots));}
@@ -22,3 +22,4 @@ export class CloudProfile {
  async remove(slot,{confirmed,revision,name}){const r=this.slots.find(s=>s.slot_number===slot);if(!confirmed||r.revision!==revision||r.snapshot?.look.name!==name)throw new SaveConflict('Review this test hero before deleting.');r.snapshot=null;r.revision++;this.flush();return r;}
  remember(key,value){if(!key.startsWith(TEST_PREFIX))throw Error('Invalid test storage key');this.storage.setItem(key,JSON.stringify(value));}
 }
+
