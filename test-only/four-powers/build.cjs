@@ -27,6 +27,7 @@ const plugin={name:'four-powers-isolated',setup(build){
 }};
 function shell(file,base,entry,entryPath){
  let s=read(file).replace(/<base href="[^"]*">/,`<base href="${base}">`).replace(/<script type="importmap">[\s\S]*?<\/script>/g,'').replace(/<script type="module" src="[^"]*"><\/script>/g,'');
+ s=s.replace(/<link rel="stylesheet" href="multiplayer\/menu\.css">/g,'');
  s=s.replace(/<aside id="qa-tools"[\s\S]*?<\/aside>/g,'').replace(/<span class="phase-label">[\s\S]*?<\/span>/g,'');
  // The shared collection supplies its own visible count after eligibility.
  s=s.replace(/Clothing Store · \d+ outfits/g,'Clothing Store');
@@ -66,3 +67,4 @@ function shell(file,base,entry,entryPath){
  fs.writeFileSync(path.join(out,'release-manifest.json'),JSON.stringify({sourceCommit:cp.execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),testAccount:'0000000000',production:false,cloudWrites:false,storagePrefix:'royale-four-powers-0000000000-v1:',testCostumes:['mailman-costume','firefighter-costume','ghost-transformation','wolf-transformation'],entries,modules:Object.keys(result.metafile.inputs)},null,2));
  console.log(JSON.stringify({out,modules:Object.keys(result.metafile.inputs).length}));
 })().catch(e=>{console.error(e);process.exitCode=1;});
+
