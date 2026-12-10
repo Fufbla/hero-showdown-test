@@ -3,7 +3,7 @@ const profiles={
  riftHound:{file:'hound',width:1254,height:1254,rows:[0,418,836,1254],feet:[350,760,1168],anchor:250,reference:240},
  voidEye:{file:'watcher',width:1290,height:1219,rows:[0,400,800,1219],feet:[350,750,1150],anchor:215,reference:320},
  eclipseWarden:{file:'warden',width:1254,height:1254,rows:[0,395,826,1254],feet:[380,805,1204],anchor:210,reference:360},
- sovereign:{file:'sovereign',width:1289,height:1221,rows:[0,380,800,1221],feet:[375,786,1166],anchor:250,reference:370}
+ sovereign:{file:'sovereign',width:1289,height:1221,rows:[0,380,800,1221],feet:[365,748,1110],anchor:245,reference:300}
 };
 const entries=new Map();
 export function eclipseSpriteStatus(){return {ready:entries.size===4&&[...entries.values()].every(e=>e.ready),errors:[...entries.values()].filter(e=>e.error).map(e=>e.error)};}
