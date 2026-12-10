@@ -81,3 +81,18 @@ test('Eclipse atlas loader checks dimensions and never claims failed art is read
   const failed=await import('./sprites.mjs?failure-test');assert.equal(await failed.prepareEclipseSprites(),false);assert.equal(failed.eclipseSpriteStatus().ready,false);assert.equal(failed.eclipseSpriteStatus().errors.length,4);
  }finally{globalThis.Image=OldImage;}
 });
+
+test('Painted platform spans exactly the collision width with fixed top and no gaps',async()=>{
+ const {platformSlices}=await import('./environment.mjs');
+ for(const s of regionSurfaces(8)){const original=structuredClone(s),pieces=platformSlices(s);let edge=s.x;for(const p of pieces){assert.ok(Math.abs(p.x-edge)<.001);assert.equal(p.y,s.y);assert.ok(p.sw>0&&p.w>0);assert.ok(p.sx>=0&&p.sx+p.sw<=2172);assert.ok(p.sy+p.sh<=724);edge=p.x+p.w;}assert.ok(Math.abs(edge-s.x-s.w)<.001);assert.deepEqual(s,original);}
+});
+test('Painted background covers every viewport throughout camera travel',async()=>{
+ const {backdropLayout}=await import('./environment.mjs');
+ for(const [w,h]of [[1440,900],[844,390],[390,844]])for(const cx of [-100,0,2000,6200])for(const cy of [-600,0,600]){const p=backdropLayout(w,h,cx,cy);assert.ok(p.tw>=w);assert.ok(p.y<=0);assert.ok(p.y+p.th>=h);assert.ok(Number.isFinite(p.offset));}
+});
+test('Environment assets report readiness only after all four images load',async()=>{
+ const OldImage=globalThis.Image;const sizes={'citadel-backdrop':[1536,1024],'citadel-portal':[1024,1536],'citadel-platform':[2172,724],'citadel-masonry':[1254,1254]};
+ try{globalThis.Image=class{set src(url){const key=url.match(/(citadel-[a-z]+)\.png/)[1];[this.naturalWidth,this.naturalHeight]=sizes[key];queueMicrotask(()=>this.onload());}};const art=await import('./environment.mjs?test-success');assert.equal(await art.prepareEclipseEnvironment(),true);assert.deepEqual(art.eclipseEnvironmentStatus(),{ready:true,errors:[]});
+ globalThis.Image=class{set src(url){queueMicrotask(()=>this.onerror());}};const bad=await import('./environment.mjs?test-failure');assert.equal(await bad.prepareEclipseEnvironment(),false);assert.equal(bad.eclipseEnvironmentStatus().ready,false);assert.equal(bad.eclipseEnvironmentStatus().errors.length,4);
+ }finally{globalThis.Image=OldImage;}
+});
