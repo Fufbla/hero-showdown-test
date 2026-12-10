@@ -55,6 +55,7 @@ function shell(file,base,entry,entryPath){
  if(!gallery.includes('src="release/gallery.mjs"'))throw Error('Missing gallery module reference');
  fs.writeFileSync(path.join(out,'gallery.html'),gallery.replace('src="release/gallery.mjs"',`src="${entries.gallery}"`));
  fs.cpSync(path.join(__dirname,'assets'),path.join(out,'assets'),{recursive:true});
+ fs.cpSync(path.join(__dirname,'phase-eight/assets'),path.join(out,'phase-eight/assets'),{recursive:true});
  fs.mkdirSync(path.join(out,'puppy/assets'),{recursive:true});
  for(const file of ['body.webp','manifest.json','preview.png'])fs.copyFileSync(path.join(root,'royale-v3-staging/kingjames/puppy/assets',file),path.join(out,'puppy/assets',file));
  // Preserve prior sandbox asset URLs while both runtimes use the same approved
