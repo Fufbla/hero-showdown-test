@@ -63,3 +63,21 @@ test('Canvas boss is immediately ready and switches back to atlas loading for ot
  const {BossArt}=await import('../../../royale/boss-art.mjs');const art=new BossArt({loadImages:false});
  assert.equal(await art.prepare(8),true);assert.equal(art.ready,true);const g=fixture();g.startBossScene();const b=g.bossEncounter.boss;art.step(b,0,0,g.hero.x);assert.equal(art.inspect(b).loaded,true);assert.equal(art.ready,true);await art.prepare(7);assert.equal(art.ready,false);await art.prepare(8);assert.equal(art.ready,true);assert.deepEqual(art.errors,[]);
 });
+
+test('Eclipse sprites follow actual monster and boss combat states',async()=>{
+ const {eclipsePose}=await import('./sprites.mjs');
+ for(const [state,frame]of [['warn',3],['windup',3],['strike',4],['active',4],['recover',5],['idle',0]])assert.equal(eclipsePose({state},0),frame);
+ assert.equal(eclipsePose({state:'strike',flash:.1},0),6);
+ assert.equal(eclipsePose({state:'dead',age:.1},0),7);assert.equal(eclipsePose({state:'dead',age:.8},0),8);
+ assert.notEqual(eclipsePose({state:'chase',type:'riftHound'},0),eclipsePose({state:'chase',type:'riftHound'},.11));
+});
+test('Eclipse atlas loader checks dimensions and never claims failed art is ready',async()=>{
+ const OldImage=globalThis.Image;
+ const sizes={hound:[1254,1254],watcher:[1290,1219],warden:[1254,1254],sovereign:[1289,1221]};
+ try{
+  globalThis.Image=class{set src(url){const id=url.match(/(hound|watcher|warden|sovereign)\.png/)[1];[this.naturalWidth,this.naturalHeight]=sizes[id];queueMicrotask(()=>this.onload());}};
+  const sprites=await import('./sprites.mjs?load-test');assert.equal(await sprites.prepareEclipseSprites(),true);assert.deepEqual(sprites.eclipseSpriteStatus(),{ready:true,errors:[]});
+  globalThis.Image=class{set src(url){queueMicrotask(()=>this.onerror());}};
+  const failed=await import('./sprites.mjs?failure-test');assert.equal(await failed.prepareEclipseSprites(),false);assert.equal(failed.eclipseSpriteStatus().ready,false);assert.equal(failed.eclipseSpriteStatus().errors.length,4);
+ }finally{globalThis.Image=OldImage;}
+});

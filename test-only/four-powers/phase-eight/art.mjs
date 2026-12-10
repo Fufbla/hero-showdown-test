@@ -1,3 +1,4 @@
+import {drawEclipseSprite} from './sprites.mjs';
 const INK='#101125',GOLD='#e7b779',ICE='#9dedf2';
 function poly(c,p,fill,stroke){c.beginPath();p.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();if(fill){c.fillStyle=fill;c.fill();}if(stroke){c.strokeStyle=stroke;c.stroke();}}
 function oval(c,x,y,rx,ry,color){c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=color;c.fill();}
@@ -24,6 +25,7 @@ function knight(c,t,attack,boss){
  c.save();c.translate(29,-77);c.rotate(attack?-.8:Math.sin(t*2)*.06);line(c,[[0,0],[6,27]],'#82718f',11);line(c,[[6,27],[12,-16]],GOLD,4);if(boss){poly(c,[[6,-12],[10,-76],[19,-12]],ICE);line(c,[[0,-13],[24,-13]],GOLD,4);}else crystal(c,13,-21,16,'#ac98ce');c.restore();
 }
 export function drawEclipseEnemy(c,e,t,alpha=1){
+ if(drawEclipseSprite(c,e,t,alpha))return true;
  const boss=e.boss&&e.region===8;if(!boss&&!['riftHound','voidEye','eclipseWarden'].includes(e.type))return false;
  c.save();const x=(e.prevX??e.x)+(e.x-(e.prevX??e.x))*alpha,y=(e.prevY??e.y)+(e.y-(e.prevY??e.y))*alpha;c.translate(x,y);if(e.state==='dead'){c.globalAlpha=Math.max(0,1-(e.age??0)/1.1);c.rotate(.35);}else if(e.protection>0)c.globalAlpha=.65;
  c.save();c.scale(e.face||1,1);const attack=e.state==='windup'||e.state==='attack';
