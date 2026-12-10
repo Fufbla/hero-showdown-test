@@ -58,3 +58,8 @@ test('Production remains seven phases and rejects isolated Phase 8 saves',()=>{
  const script="import {WORLD_REGIONS} from './royale/world.mjs';import {decodeSave} from './royale/core.mjs';import fs from 'node:fs';console.log(JSON.stringify({ids:WORLD_REGIONS.map(r=>r.id),decoded:!!decodeSave(fs.readFileSync(0,'utf8'))}));";
  const result=JSON.parse(execFileSync(process.execPath,['--import','./tools/release-build/register.mjs','--input-type=module','-e',script],{input:JSON.stringify(createPhaseEightSnapshot()),encoding:'utf8'}));assert.deepEqual(result,{ids:[1,2,3,4,5,6,7],decoded:false});
 });
+
+test('Canvas boss is immediately ready and switches back to atlas loading for other regions',async()=>{
+ const {BossArt}=await import('../../../royale/boss-art.mjs');const art=new BossArt({loadImages:false});
+ assert.equal(await art.prepare(8),true);assert.equal(art.ready,true);const g=fixture();g.startBossScene();const b=g.bossEncounter.boss;art.step(b,0,0,g.hero.x);assert.equal(art.inspect(b).loaded,true);assert.equal(art.ready,true);await art.prepare(7);assert.equal(art.ready,false);await art.prepare(8);assert.equal(art.ready,true);assert.deepEqual(art.errors,[]);
+});

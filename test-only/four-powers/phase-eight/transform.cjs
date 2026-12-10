@@ -19,6 +19,14 @@ module.exports=function phaseEight(file,s){
  }
  if(file==='royale-v3-staging/gameplay/boss-state.mjs')s=s.replaceAll('chest-[1-7]','chest-[1-8]');
  if(file==='royale-v3-staging/gameplay/bosses.mjs')s=replace(s,'w:region===4?240:140,h:region===4?165:180','w:region===8?170:region===4?240:140,h:region===8?216:region===4?165:180');
+ if(file==='royale-v3-staging/bosses/art.mjs'){
+  s="import {drawEclipseEnemy} from '../../test-only/four-powers/phase-eight/art.mjs';\n"+s;
+  s=replace(s,'get ready(){return this.current?',"get ready(){return this.current==='eclipse-phase-eight'?true:this.current?");
+  s=replace(s,'prepare(region,{legacy=false}={}){',"prepare(region,{legacy=false}={}){if(region===8){this.current='eclipse-phase-eight';this.whenLoaded=Promise.resolve(true);return this.whenLoaded;}");
+  s=replace(s,'step(b,time,dt,heroX){',"step(b,time,dt,heroX){if(b.boss&&b.region===8){this.prepare(8);return this.inspect(b);}");
+  s=replace(s,'inspect(b){',"inspect(b){if(b.boss&&b.region===8)return {id:'eclipse-phase-eight',loaded:true,temporary:false,redesigned:true,error:null};");
+  s=replace(s,'draw(c,b,{time=0,alpha=1}={}){',"draw(c,b,{time=0,alpha=1}={}){if(b.boss&&b.region===8){drawEclipseEnemy(c,b,time,alpha);return;}");
+ }
  if(file==='royale/boss-effects.mjs'){s=replace(s,'export const BOSS_FX_THEMES=Object.freeze({',"export const BOSS_FX_THEMES=Object.freeze({eclipse:['#ad87f5','#a5f1ff','atom'],");s=replace(s,"'atomdust','pollution'][b?.region]","'atomdust','pollution','eclipse'][b?.region]");}
  if(file==='royale/environment-art.mjs'){
   s="import {drawEclipseSky,drawEclipseSurface} from '../test-only/four-powers/phase-eight/art.mjs';\n"+s;
