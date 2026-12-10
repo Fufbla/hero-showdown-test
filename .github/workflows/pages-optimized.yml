@@ -51,7 +51,7 @@ jobs:
       - name: Verify universal starter suit rendering
         run: node --test royale-v3-staging/starter-suit/tests/starter-suit.test.mjs
       - name: Verify reserved test code and four powers
-        run: node --import ./test-only/four-powers/register.mjs --test test-only/four-powers/tests.test.mjs test-only/four-powers/visual.test.mjs test-only/four-powers/site-entry.test.mjs
+        run: node --import ./test-only/four-powers/register.mjs --test test-only/four-powers/tests.test.mjs test-only/four-powers/visual.test.mjs test-only/four-powers/site-entry.test.mjs test-only/four-powers/phase-eight/tests.test.mjs
       - name: Verify reserved costume animation and save isolation
         run: node --import ./test-only/four-powers/register.mjs --test --test-concurrency=1 test-only/four-powers/new-costumes/tests/*.test.mjs
       - name: Install browser for local co-op regression
@@ -64,6 +64,7 @@ jobs:
           mkdir -p /tmp/coop-site
           ln -s "$PWD/_site" /tmp/coop-site/hero-showdown-test
           python3 -m http.server 8174 --directory /tmp/coop-site >/tmp/coop-server.log 2>&1 &
+          node test-only/four-powers/phase-eight/browser.cjs
           node tools/release-build/local-coop-browser.cjs
           node tools/release-build/vice-production-browser.cjs
           node tools/release-build/new-costumes-production-browser.cjs
@@ -147,3 +148,4 @@ jobs:
               });
             }catch(error){core.warning('Could not cancel timed-out Pages deployment: '+error.message);}
             throw Error('Pages syncing did not finish within 25 minutes.');
+
