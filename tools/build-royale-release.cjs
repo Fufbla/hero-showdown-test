@@ -65,6 +65,8 @@ function copyPublic(dir='',restricted=false){
   }
 }
 function shell(html,base,script){
+  // Online multiplayer is excluded from the production artifact.
+  html=html.replace(/<link\b[^>]*href="multiplayer\/menu\.css(?:\?[^"]*)?"[^>]*>/g,'');
   html=html.replace(/href="((?:royale|menu-navigation|lobby|powers|landscape|interface-controls)\.css)(?:\?[^"]*)?"/g,(_,file)=>`href="${file}?v=${hash(read('royale/'+(file==='lobby.css'?'local-coop/':'')+file)).slice(0,12)}"`);
   html=html.replace(/<base href="[^"]+">/,'<base href="'+base+'">');
   html=html.replace(/<script type="importmap">[\s\S]*?<\/script>/g,'');
