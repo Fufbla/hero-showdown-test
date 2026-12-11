@@ -1,0 +1,19 @@
+name: Hero Royale expansion workspace
+on:
+  push:
+    branches: [codex/hero-royale-120-preview]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare game source and tests for offline verification
+        run: |
+          git ls-files -z -- royale royale-v3-staging tools test-only .github | grep -zE '\.(mjs|cjs|ts|js|html|json|css|yml|md)$' | tar --null -T - -czf source.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: game-source
+          path: source.tar.gz
+          retention-days: 1
