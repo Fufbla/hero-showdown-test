@@ -44,7 +44,7 @@
     "customization/migration.mjs": "c33f509707f02849c89318cc56eed659c7386735952074a94f5435deda2ecda4",
     "customization/catalog.mjs": "d8408b7c2570548bdf750bda215acff76c184fbe22534843412d22bc8eefe60c"
   },
-  "deployedVersion": 20,
-  "deployedAt": "2026-11-21T00:09:17.218000+00:00",
-  "deploymentBundleSha256": "c8d678be279c2760c00b5f8c0769e414db675473333446e29fe535fc306df605"
+  "deployedVersion": 21,
+  "deployedAt": "2026-12-11T11:23:07.908Z",
+  "deploymentBundleSha256": "85ef0c5d04d46152b46e6ac0cf040f91279b0b950a60e0937bbcd385e35ae374"
 }
