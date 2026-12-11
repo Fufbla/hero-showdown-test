@@ -1,13 +1,13 @@
 import {boardIndex,regionCamps,regionSpawns,TYPES,WORLD_REGIONS,GATES} from '../../royale/world.mjs';
 import {LEGENDARY} from '../../royale/legendary-data.mjs';
 import {travelCoins} from './economy.mjs';
-// Each of the seven phases is one continuous region with four portals total.
+// Each of the eight phases is one continuous region with four portals total.
 // Internal board indices remain only for terrain, checkpoints and existing saves.
 export function regionPortals(region){
  if(!WORLD_REGIONS.some(r=>r.id===region))return [];
  const camp=regionCamps(region)[0];
  const previous=region>1?{region:region-1,board:2,side:'exit'}:{hub:true};
- const next=region<7?{region:region+1,board:0,side:'entry'}:{hub:true};
+ const next=region<8?{region:region+1,board:0,side:'entry'}:{hub:true};
  return [
   {id:'entry-0',role:'entrance',kind:'passage',x:GATES.back,y:600,label:'Entrance · Previous phase',destination:previous},
   {id:'portal-0',role:'fast-travel',kind:'portal',x:camp.x+90,y:camp.y,label:'Fast Travel · Coins required'},

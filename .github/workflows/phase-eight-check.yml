@@ -3,7 +3,7 @@ on:
   push:
     branches: [codex/hero-royale-phase-8]
   pull_request:
-    paths: ['test-only/four-powers/phase-eight/**']
+    paths: ['test-only/four-powers/phase-eight/**', 'royale/phase-eight/**', 'royale/world*.mjs', 'royale-v3-staging/gameplay/**']
 permissions:
   contents: read
 jobs:
@@ -21,8 +21,10 @@ jobs:
       - run: npm install --no-save --no-package-lock @napi-rs/canvas@0.1.100 playwright@1.56.1
       - run: node tools/build-royale-release.cjs
       - run: node --import ./test-only/four-powers/register.mjs --test test-only/four-powers/phase-eight/tests.test.mjs test-only/four-powers/tests.test.mjs test-only/four-powers/site-entry.test.mjs test-only/four-powers/visual.test.mjs
+      - run: node tools/release-build/check.cjs
       - run: npx playwright install --with-deps chromium
       - run: node test-only/four-powers/phase-eight/browser.cjs
+      - run: node tools/release-build/phase-eight-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

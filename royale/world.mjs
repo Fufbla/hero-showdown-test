@@ -1,3 +1,4 @@
+import {ECLIPSE_REGION,ECLIPSE_TYPES,ECLIPSE_SURFACES,ECLIPSE_SPAWNS} from './phase-eight/data.mjs';
 // Coastal Beginnings is deliberately independent of Story/Versus world state.
 export const WORLD_WIDTH = 6160;
 export const DEATH_Y = 890;
@@ -101,7 +102,7 @@ export const TYPES={
 export const regionDefinition=id=>WORLD_REGIONS.find(r=>r.id===id)||WORLD_REGIONS[0];
 export const boardIndex=x=>x>=4020?2:x>=1940?1:0;
 export const boardAt=(region,x)=>({index:boardIndex(x),name:regionDefinition(region).boards[boardIndex(x)]});
-export function regionSurfaces(id){
+export function regionSurfaces(id){if(id===8)return ECLIPSE_SURFACES.map(s=>({...s}));
   const region=regionDefinition(id);
   // Retain legacy definitions for migration/tools, but replace their crowded
   // one-tier layout with the reachable circuits. Saved airborne positions remain valid.
@@ -110,7 +111,7 @@ export function regionSurfaces(id){
   return result;
 }
 export const regionCamps=id=>CAMPS.map((c,i)=>({...c,name:id===1?c.name:`${regionDefinition(id).boards[i]} camp`}));
-export function regionSpawns(id){
+export function regionSpawns(id){if(id===8)return ECLIPSE_SPAWNS.map(s=>[...s]);
   const types=regionDefinition(id).types;
   // Keep all existing IDs and species in their original order for saved defeats.
   const result=SPAWNS.map(([type,x,surface],i)=>[id===1?type:types[(i+Math.floor((LEGACY_SPAWNS[i]?.[1]??x)/1900))%3],x,surface]);
@@ -123,3 +124,5 @@ export function regionSpawns(id){
   return result;
 }
 export const GATES=Object.freeze({back:44,arena:5840,forward:6070});
+
+WORLD_REGIONS.push(ECLIPSE_REGION);Object.assign(TYPES,ECLIPSE_TYPES);

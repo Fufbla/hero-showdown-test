@@ -9,7 +9,8 @@
   "accountWrites": false,
   "changedFiles": [
     "fashion/definitions.mjs",
-    "fashion/extend-policy.mjs"
+    "fashion/extend-policy.mjs",
+    "gameplay/economy-save-guard.mjs"
   ],
   "baselineFiles": {
     "cloud/backend-v3/index.ts": "0dbfe0caec35c892d6d7bec6fbace2b1ce0ddc16498206f4fd193ae706129709",
@@ -31,7 +32,7 @@
     "cloud/backend-v3/index.ts": "0dbfe0caec35c892d6d7bec6fbace2b1ce0ddc16498206f4fd193ae706129709",
     "power-policy.mjs": "6b9e01d78683d4bfaa058dce9bb251871d01ef02bc9f2cf92fe38cf7e6109696",
     "power-reset.mjs": "b9718e0257c709b546a700f6e3564618d4cc8f6f1b713ded8372e45a034cbeb9",
-    "gameplay/economy-save-guard.mjs": "6a906febfd73aeea9665aeae5c572d1a9808f7102dee226dda141b4daea6200d",
+    "gameplay/economy-save-guard.mjs": "9889ff443df09afa5bcefe28b6bae5bf81da6437e1433fa30d9ba7ccbfa0ac2c",
     "gameplay/economy.mjs": "d9ea83617638033a512d0bc263d76367b464d8202fb9601c5e72e574cb9aa6d6",
     "cloud/cosmetics/save-guard.mjs": "7571ab711868c71f0f85ff38109d2e00d3e1a78b23695939cc8a8d91865d4f8a",
     "cloud/cosmetics/eligibility.mjs": "86eb0e804592013d7aea798327c6c31b373ba26b0631123c1cc4487696a603de",
@@ -43,7 +44,7 @@
     "customization/migration.mjs": "c33f509707f02849c89318cc56eed659c7386735952074a94f5435deda2ecda4",
     "customization/catalog.mjs": "d8408b7c2570548bdf750bda215acff76c184fbe22534843412d22bc8eefe60c"
   },
-  "deployedVersion": 20,
-  "deployedAt": "2026-11-21T00:09:17.218000+00:00",
-  "deploymentBundleSha256": "c8d678be279c2760c00b5f8c0769e414db675473333446e29fe535fc306df605"
+  "deployedVersion": 21,
+  "deployedAt": "2026-12-11T11:23:07.908Z",
+  "deploymentBundleSha256": "85ef0c5d04d46152b46e6ac0cf040f91279b0b950a60e0937bbcd385e35ae374"
 }

@@ -1,3 +1,6 @@
+import {eclipseEnvironmentStatus} from '../../royale/phase-eight/environment.mjs';
+import {eclipseSpriteStatus} from '../../royale/phase-eight/sprites.mjs';
+import {drawEclipseEnemy} from '../../royale/phase-eight/art.mjs';
 import {BossArt as OriginalBossArt} from '../../royale/boss-art.mjs?bossFallback=1';
 import {bossId,regionId,spritePose,VERSION} from './model.mjs';
 const clamp=n=>Math.max(0,Math.min(1,n));
@@ -5,9 +8,9 @@ const loadImage=url=>new Promise((resolve,reject)=>{const im=new Image();im.onlo
 // Small atlas cache; complete frames are rendered with one fixed character scale.
 export class BossArt{
  constructor(options={}){this.original=new OriginalBossArt(options);this.loadImages=options.loadImages??typeof Image!=='undefined';this.loader=options.spriteImageLoader||loadImage;this.cache=new Map();this.visuals=new WeakMap();this.current=null;this.whenLoaded=Promise.resolve(false);this.errors=[];this.manifest=options.manifest||null;this.manifestPromise=null;}
- get ready(){return this.current?!!this.cache.get(this.current)?.ready:this.original.ready;}
+ get ready(){return this.current==='eclipse-phase-eight'?true:this.current?!!this.cache.get(this.current)?.ready:this.original.ready;}
  async metadata(){if(this.manifest)return this.manifest;if(!this.manifestPromise)this.manifestPromise=fetch(new URL('./assets/manifest.json?v='+VERSION,import.meta.url)).then(r=>{if(!r.ok)throw Error('Boss atlas manifest unavailable');return r.json();}).then(m=>this.manifest=m);return this.manifestPromise;}
- prepare(region,{legacy=false}={}){
+ prepare(region,{legacy=false}={}){if(region===8){this.current='eclipse-phase-eight';this.whenLoaded=Promise.resolve(true);return this.whenLoaded;}
   if(legacy){return this.original.prepare(region,{legacy:true});}
   const id=regionId(region);this.current=id;let entry=this.cache.get(id);
   if(entry){this.cache.delete(id);this.cache.set(id,entry);this.whenLoaded=entry.promise;return entry.promise;}
@@ -20,7 +23,7 @@ export class BossArt{
    entry.image=im;entry.profile=profile;entry.ready=true;return true;
   }catch(e){entry.error=e.message;this.errors.push(e.message);return false;}})();this.whenLoaded=entry.promise;return entry.promise;
  }
- step(b,time,dt,heroX){
+ step(b,time,dt,heroX){if(b.boss&&b.region===8){this.prepare(8);return this.inspect(b);}
   const id=bossId(b);if(!id)return this.original.step(b,time,dt,heroX);
   this.prepare(id);let v=this.visuals.get(b);const pose=spritePose(b,time);
   if(!v){v={pose,lastPhase:b.phase,phaseAt:-Infinity};this.visuals.set(b,v);}
@@ -28,8 +31,8 @@ export class BossArt{
   if(b.state==='idle'&&time-v.phaseAt<.35)pose.frame=15;
   v.pose=pose;return this.inspect(b);
  }
- inspect(b){const id=bossId(b);if(!id)return this.original.inspect(b);const e=this.cache.get(id);return {id,loaded:!!e?.ready,temporary:false,redesigned:true,version:VERSION,selection:this.visuals.get(b)?.pose,error:e?.error||null};}
- draw(c,b,{time=0,alpha=1}={}){
+ inspect(b){if(b.boss&&b.region===8)return {id:'eclipse-phase-eight',loaded:true,temporary:false,redesigned:true,error:null,sprites:eclipseSpriteStatus(),environment:eclipseEnvironmentStatus()};const id=bossId(b);if(!id)return this.original.inspect(b);const e=this.cache.get(id);return {id,loaded:!!e?.ready,temporary:false,redesigned:true,version:VERSION,selection:this.visuals.get(b)?.pose,error:e?.error||null};}
+ draw(c,b,{time=0,alpha=1}={}){if(b.boss&&b.region===8){drawEclipseEnemy(c,b,time,alpha);return;}
   const id=bossId(b);if(!id)return this.original.draw(c,b,{time,alpha});
   const e=this.cache.get(id),v=this.visuals.get(b);if(!e?.ready||!v)return;
   if(b.state==='dead'&&b.age>=1.25)return;

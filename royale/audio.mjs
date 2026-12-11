@@ -1,7 +1,7 @@
 import {LegendaryMusic,LEGENDARY_MUSIC} from './legendary-music.mjs';
 export const AUDIO_KEY='healthia.royale.audio.v1';
 // Original short looping arrangements. No downloaded recordings or shared assets.
-export const EXPLORATION_MUSIC=Object.freeze({
+export const EXPLORATION_MUSIC=Object.freeze({'region-8':{tempo:108,root:130.81,wave:'triangle',notes:[0,7,3,10,12,7,6,2],style:'eclipse citadel'},
  'region-1':{tempo:94,root:196,wave:'sine',notes:[0,4,7,12,9,7,4,2],style:'coastal calypso'},
  'region-2':{tempo:78,root:174.61,wave:'triangle',notes:[0,7,3,10,7,5,3,2],style:'forest folk'},
  'region-3':{tempo:112,root:98,wave:'square',notes:[0,0,7,3,0,-2,5,3],style:'industrial electro'},

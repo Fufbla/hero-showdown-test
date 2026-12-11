@@ -38,7 +38,7 @@ export class JourneyMenu {
     $('map-note').hidden=false;$('map-note').textContent='Fast travel is paid on every trip, including returns. Choose one of the seven phases. Fast travel always arrives at the beginning. Each phase has four portals: entrance and fast travel at the start, boss entrance and exit at the end.';
     for(const region of WORLD_REGIONS){
       const current=region.id===g.regionId,card=el('article',undefined,'region-card');card.style.setProperty('--region-color',region.sky[0]);card.dataset.region=region.id;if(current)card.setAttribute('aria-current','location');
-      const art=el('div',undefined,`region-art ${region.theme}`);art.append(el('span',String(region.id).padStart(2,'0'),'region-number'),el('b',['','≋','♧','▥','◇','❧','✧','✦'][region.id]));card.append(art);
+      const art=el('div',undefined,`region-art ${region.theme}`);art.append(el('span',String(region.id).padStart(2,'0'),'region-number'),el('b',['','≋','♧','▥','◇','❧','✧','✦','◉'][region.id]));card.append(art);
       const body=el('div',undefined,'region-copy');body.append(el('h3',region.name),el('small',`LV ${region.levels.join('–')}`));
       const board=0;
       const destination={region:region.id,board},quote=travelQuote(g,destination),here=current&&!g.arenaScene&&g.board===board;

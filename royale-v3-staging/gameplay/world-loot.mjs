@@ -7,7 +7,7 @@ export const LOOT_LIFETIME_SECONDS=20;
 export function normalizeLoot(raw=[],now=sharedNow(),{legacy=false}={}){
  if(!Array.isArray(raw)||raw.length>2048)return null;
  const ids=new Set(),itemIds=new Set();
- if(!raw.every(o=>o&&/^loot-\d+$/.test(o.id)&&Number.isSafeInteger(Number(o.id.slice(5)))&&!ids.has(o.id)&&ids.add(o.id)&&Number.isInteger(o.region)&&o.region>=1&&o.region<=7&&Number.isFinite(o.x)&&o.x>=0&&o.x<=6200&&Number.isFinite(o.y)&&o.y>=-500&&o.y<=1000&&['root','equipment'].includes(o.kind)&&(!Object.hasOwn(o,'expiresAt')||Number.isFinite(o.expiresAt))&&(o.kind==='root'||normalizeEquipmentItem(o.item,{allowRetired:legacy})&&/^drop-\d+$/.test(o.item.uid)&&!itemIds.has(o.item.uid)&&itemIds.add(o.item.uid))))return null;
+ if(!raw.every(o=>o&&/^loot-\d+$/.test(o.id)&&Number.isSafeInteger(Number(o.id.slice(5)))&&!ids.has(o.id)&&ids.add(o.id)&&Number.isInteger(o.region)&&o.region>=1&&o.region<=8&&Number.isFinite(o.x)&&o.x>=0&&o.x<=6200&&Number.isFinite(o.y)&&o.y>=-500&&o.y<=1000&&['root','equipment'].includes(o.kind)&&(!Object.hasOwn(o,'expiresAt')||Number.isFinite(o.expiresAt))&&(o.kind==='root'||normalizeEquipmentItem(o.item,{allowRetired:legacy})&&/^drop-\d+$/.test(o.item.uid)&&!itemIds.has(o.item.uid)&&itemIds.add(o.item.uid))))return null;
  return raw.map(o=>({id:o.id,region:o.region,x:o.x,y:o.y,vy:0,kind:o.kind,item:o.kind==='equipment'?normalizeEquipmentItem(o.item,{allowRetired:legacy}):null,
   expiresAt:Number.isFinite(o.expiresAt)?Math.min(o.expiresAt,now+20000):now+Math.min(LOOT_LIFETIME_SECONDS,Number.isFinite(o.remaining)?Math.max(0,o.remaining):LOOT_LIFETIME_SECONDS)*1000})).filter(o=>o.expiresAt>now);
 }

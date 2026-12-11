@@ -5,14 +5,14 @@ import {nearbyInteractions} from '../../../royale/world-loot.mjs';
 import {LocalSession,captureProgress} from '../../../royale/local-coop/session.mjs';
 import {boardPortals,regionPortals,travelQuote,destinationLevel} from '../portal-layout.mjs';
 import {travelCoins,bossChestCoins} from '../economy.mjs';
-const expected=[100,200,300,800,1200,2500,3500];
+const expected=[100,200,300,800,1200,2500,3500,3500];
 test('every approved travel and boss coin bracket including all boundaries',()=>{
  for(let level=1;level<=99;level++){
   const coin=level<20?1:level<30?2:level<40?3:level<50?5:level<60?8:level<70?12:level<80?18:level<90?25:35;
   assert.equal(travelCoins(level),coin*100);assert.equal(bossChestCoins(level),level<20?100:level<40?200:level<60?400:level<80?750:1200);
  }
 });
-for(let region=1;region<=7;region++){
+for(let region=1;region<=8;region++){
  const board=0;
  test(`phase ${region}: exact price, insufficient funds, paid return and reload`,()=>{
   const g=new Game();g.loadRegion(region===1?2:1);g.hero.hp=37;const d={region,board},q=travelQuote(g,d);assert.equal(q.cost,expected[region-1]);
@@ -37,7 +37,7 @@ for(let region=1;region<=7;region++){
  });
 }
 test('removed section portals cannot render, interact, or use legacy travel commands; old saves still resume in place',()=>{
- for(let region=1;region<=7;region++){
+ for(let region=1;region<=8;region++){
   const removed=[1640,1860,2000,regionCamps(region)[1].x+90,3720,3940,4080,regionCamps(region)[2].x+90];
   for(const x of removed){
    const g=new Game();g.loadRegion(region,{x,y:600});g.hero.coins=10000;g.drain();
@@ -54,7 +54,7 @@ test('legacy free commands cannot teleport without a current revision and paymen
  for(const method of ['travel','portalTravel']){const g=new Game();g.hero.x=g.camps[0].x+90;g.hero.coins=0;assert(!g[method](2,0));g.hero.coins=1000;assert(!g[method](2));assert(g[method](2,0));assert.equal(g.hero.coins,800);assert(!g[method](3,0));}
 });
 test('invalid, locked, failed and combat trips never debit',()=>{
- for(const destination of [{region:8},{region:2,board:1},{region:2,board:2},{region:2,board:4},{region:2,board:.5},{legendary:'missing'}]){const g=new Game();g.hero.coins=9999;assert(!g.fastTravel(destination,0));assert.equal(g.hero.coins,9999);}
+ for(const destination of [{region:9},{region:2,board:1},{region:2,board:2},{region:2,board:4},{region:2,board:.5},{legendary:'missing'}]){const g=new Game();g.hero.coins=9999;assert(!g.fastTravel(destination,0));assert.equal(g.hero.coins,9999);}
  const g=new Game();g.hero.coins=9999;g.world.unlocked=[1];assert(!g.fastTravel({region:2},0));g.world.unlocked.push(2);g.combatTimer=3;assert(!g.fastTravel({region:2},0));g.combatTimer=0;g.loadRegion=()=>false;assert(!g.fastTravel({region:2},0));assert.equal(g.hero.coins,9999);assert.equal(g.economy.revision,0);
 });
 test('Legendary paid entry charges after success and checkpoints the debit; entry failure is free',()=>{

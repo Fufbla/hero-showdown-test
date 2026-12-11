@@ -1,3 +1,4 @@
+import {drawEclipseEnemy} from '../../royale/phase-eight/art.mjs';
 import {costumeForState} from '../costumes/catalog.mjs';
 import {outfitTrial} from '../costumes/trial.mjs';
 import {costumeSprites} from '../costumes/engine.mjs';
@@ -53,7 +54,7 @@ export class Renderer {
   palm(x,y,scale,t){const c=this.c;c.save();c.translate(x,y);c.scale(scale,scale);line(c,[[0,0],[-11,-64],[-9,-125],[4,-180]],'#a77e50',16);line(c,[[-4,-5],[-15,-65],[-12,-121],[1,-178]],'#d3ae6e',5);for(let i=0;i<6;i++){const a=(i/5)*PI+PI;const ex=Math.cos(a)*96,ey=-175+Math.sin(a)*48+Math.sin(t+i)*3;c.beginPath();c.moveTo(4,-179);c.quadraticCurveTo(ex*.4,-235,ex,ey);c.quadraticCurveTo(ex*.5,-187,4,-179);c.fillStyle=i%2?'#328b73':'#247c66';c.fill();}oval(c,2,-174,9,7,'#8b643d');c.restore();}
   lighthouse(x,y,s=1){const c=this.c;c.save();c.translate(x,y);c.scale(s,s);path(c,[[-30,0],[-20,-160],[20,-160],[30,0]],'#faf0cd','#4b7473',3);path(c,[[-25,-70],[-23,-100],[23,-100],[25,-70]],'#d57c61',null);round(c,-25,-182,50,28,3,'#315a66');round(c,-18,-178,36,20,1,'#ffd993');path(c,[[-35,-184],[0,-208],[35,-184]],'#b56950','#3b5b60',2);round(c,-8,-30,16,30,4,'#325e69');line(c,[[-35,-150],[35,-150]],'#406a70',5);c.restore();}
   terrain(surface){this.environment.surface(this.c,surface,this.regionTheme);}
-  enemy(e,t,alpha){
+  enemy(e,t,alpha){if(drawEclipseEnemy(this.c,e,t,alpha))return;
     if(e.boss&&e.type.startsWith('boss-')){this.bossArt.draw(this.c,e,{time:t,alpha});return;}
     const dead=e.state==='dead',fade=Math.min(1,(e.deadAge||0)/.55);if(dead&&fade>=1)return;
     if(e.legendaryHelper){if(dead)return;this.bossArt.step(e,t,0);this.bossArt.draw(this.c,e,{time:t,alpha});const x=lerp(e.prevX,e.x,alpha),y=lerp(e.prevY,e.y,alpha);round(this.c,x-25,y-e.h-13,50,5,3,'#203329');round(this.c,x-24,y-e.h-12,48*e.hp/e.maxHp,3,2,'#b8e887');return;}
@@ -142,7 +143,7 @@ export class Renderer {
     this.drawPlayer(game,alpha,dt);
     for(const p of this.particles){if(p.life<=0)continue;if(!game.paused){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=210*dt;}c.globalAlpha=Math.max(0,p.life/p.max);oval(c,p.x,p.y,p.size,p.size,p.color);}c.globalAlpha=1;
     // Small foreground details give continuous ground a readable silhouette.
-    for(let x=65;!game.arenaScene&&!this.environment.illustrated.ready(this.regionTheme)&&x<WORLD_WIDTH;x+=190){if(x<this.camera-60||x>this.camera+this.width+60)continue;const surface=SURFACES.find(s=>!s.oneWay&&s.kind==='sand'&&x>s.x+20&&x<s.x+s.w-20);if(!surface)continue;const y=surface.y+8;for(let i=0;i<5;i++)line(c,[[x+i*3,y],[x-8+i*6,y-14-(i%2)*10]],'#448d67',2);if(x%3===0)oval(c,x+25,y+4,7,3,'#fff1cb');}
+    for(let x=65;game.regionId!==8&&!game.arenaScene&&!this.environment.illustrated.ready(this.regionTheme)&&x<WORLD_WIDTH;x+=190){if(x<this.camera-60||x>this.camera+this.width+60)continue;const surface=SURFACES.find(s=>!s.oneWay&&s.kind==='sand'&&x>s.x+20&&x<s.x+s.w-20);if(!surface)continue;const y=surface.y+8;for(let i=0;i<5;i++)line(c,[[x+i*3,y],[x-8+i*6,y-14-(i%2)*10]],'#448d67',2);if(x%3===0)oval(c,x+25,y+4,7,3,'#fff1cb');}
     c.restore();
   }
 }

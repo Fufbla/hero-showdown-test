@@ -1,5 +1,5 @@
 import {bossChestCoins} from './economy.mjs';
-const levels=[0,10,20,35,50,65,80,99];
+const levels=[0,10,20,35,50,65,80,99,99];
 const fail=message=>{throw Error(message);};
 // Additive guard for the existing revision-checked staging save endpoint. This
 // validates reward continuity, not client-authored combat or arbitrary earnings.
@@ -22,4 +22,3 @@ export function guardEconomySave(previous,next){
  for(const key of ['revision','coinsSpent'])if(previous?.economy&&(!Number.isSafeInteger(next?.economy?.[key])||next.economy[key]<previous.economy[key]))fail('The save predates recorded purchases or rewards.');
  return next;
 }
-

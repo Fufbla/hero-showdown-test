@@ -1,8 +1,8 @@
 // Cosmetic-only encounter VFX. Simulation definitions and collision zones are inputs.
 const TAU=Math.PI*2,ink='#102c39';
-export const BOSS_FX_THEMES=Object.freeze({
+export const BOSS_FX_THEMES=Object.freeze({eclipse:['#ad87f5','#a5f1ff','atom'],
  trash:['#68ad62','#e4be6c','scrap'],bush:['#5fbb78','#ecdd9b','thorn'],wastelander:['#9caa70','#e1a75b','scrap'],scorpion:['#b49cdb','#d6f28b','venom'],venomis:['#ad68d0','#9ae5a8','thorn'],atomdust:['#f2cb65','#fff9cb','atom'],pollution:['#83c888','#cc99eb','sludge'],lightning:['#f7d955','#fff6b7','bolt'],air:['#8ba69d','#edb16e','smog'],styrodog:['#e2ded1','#b0bed2','claw'],sonic:['#c7a4ed','#fff1c4','sonic'],styro:['#dde5dc','#8ee2d2','foam']});
-export function bossTheme(b){return b?.legendaryId||['','trash','bush','wastelander','scorpion','venomis','atomdust','pollution'][b?.region]||'trash';}
+export function bossTheme(b){return b?.legendaryId||['','trash','bush','wastelander','scorpion','venomis','atomdust','pollution','eclipse'][b?.region]||'trash';}
 const line=(c,p,col,w=2)=>{c.beginPath();p.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.strokeStyle=col;c.lineWidth=w;c.lineJoin='round';c.lineCap='round';c.stroke();};
 const oval=(c,x,y,rx,ry,col)=>{c.beginPath();c.ellipse(x,y,Math.max(.1,rx),Math.max(.1,ry),0,0,TAU);c.fillStyle=col;c.fill();};
 const poly=(c,p,fill,stroke=ink,w=2)=>{c.beginPath();p.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=w;c.stroke();}};
