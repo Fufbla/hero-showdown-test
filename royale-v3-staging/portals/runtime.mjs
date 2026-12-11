@@ -1,3 +1,4 @@
+import {drawEclipsePortal} from '../../royale/phase-eight/art.mjs';
 // Staging economy UI v1.
 import {createPortalPreview} from './sprites.mjs?v=portals-1';
 import {drawPortal as fallback} from '../../royale/portal-art.mjs';
@@ -13,7 +14,7 @@ if(typeof document!=='undefined'){
  document.addEventListener('keydown',e=>{if(e.code==='ArrowUp')pulsePortal();},{passive:true});
  document.addEventListener('click',e=>{if(e.target.closest?.('#world-portal,[data-travel],#confirm-fast-travel'))pulsePortal();},{passive:true});
 }
-export function drawPortal(c,x,y,region,time,label='FAST TRAVEL · PAID',game=null,kind='regular'){
+export function drawPortal(c,x,y,region,time,label='FAST TRAVEL · PAID',game=null,kind='regular'){if(region===8)return drawEclipsePortal(c,x,y,time,label,kind);
  if(!renderer){fallback(c,x,y,region,time,label);return;}
  const t=now();if(t-lastPadCheck>.03){lastPadCheck=t;const down=Array.from(navigator.getGamepads?.()||[]).some(p=>p?.buttons?.[12]?.pressed);if(down&&!padPressed)pulse=t;padPressed=down;}const scene=game?`${game.regionId}:${game.arenaScene?.legendary||!!game.arenaScene}`:null;
  if(scene&&scene!==previousRegion){if(previousRegion!==null)pulse=t;previousRegion=scene;}

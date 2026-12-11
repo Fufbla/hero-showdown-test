@@ -1,5 +1,5 @@
 import { CAMPS, TYPES, regionCamps, regionSurfaces, regionSpawns } from './world.mjs';
-export const OPEN_REGIONS=Object.freeze([1,2,3,4,5,6,7]);
+export const OPEN_REGIONS=Object.freeze([1,2,3,4,5,6,7,8]);
 export const WORLD_CLOCK_REFERENCE=Date.UTC(2026,0,1);
 export function initialWorld(now=Date.now()){
   return {region:1,unlocked:[...OPEN_REGIONS],bossVictories:[],clockReference:WORLD_CLOCK_REFERENCE,checkpoint:{region:1,index:0},activated:['1:0'],visits:{'1:0':1},kills:{},monsters:[],location:null};
@@ -7,14 +7,14 @@ export function initialWorld(now=Date.now()){
 export function normalizeWorld(raw,checkpoint=0,now=Date.now()){
   if(!raw){const world=initialWorld(now);world.checkpoint.index=checkpoint;world.activated=[`1:${checkpoint}`];return world;}
   const integers=(a,min,max)=>Array.isArray(a)&&a.every(n=>Number.isInteger(n)&&n>=min&&n<=max);
-  if(!integers(raw.unlocked,1,7)||!raw.unlocked.includes(1)||!integers(raw.bossVictories,1,7))return null;
+  if(!integers(raw.unlocked,1,8)||!raw.unlocked.includes(1)||!integers(raw.bossVictories,1,8))return null;
   const unlocked=[...OPEN_REGIONS],bossVictories=[...new Set(raw.bossVictories)];
   const region=raw.region;if(!unlocked.includes(region))return null;
   const cp=raw.checkpoint;if(!cp||!unlocked.includes(cp.region)||!Number.isInteger(cp.index)||cp.index<0||cp.index>=CAMPS.length)return null;
   if(!Number.isFinite(raw.clockReference)||raw.clockReference<0)return null;
-  if(!Array.isArray(raw.activated)||!raw.activated.every(id=>/^[1-7]:[0-2]$/.test(id)&&unlocked.includes(Number(id[0])))||!raw.activated.includes(`${cp.region}:${cp.index}`))return null;
+  if(!Array.isArray(raw.activated)||!raw.activated.every(id=>/^[1-8]:[0-2]$/.test(id)&&unlocked.includes(Number(id[0])))||!raw.activated.includes(`${cp.region}:${cp.index}`))return null;
   const visits={},kills={};
-  for(const [key,val] of Object.entries(raw.visits||{}))if(/^[1-7]:[0-2]$/.test(key)&&Number.isSafeInteger(val)&&val>=0)visits[key]=val;
+  for(const [key,val] of Object.entries(raw.visits||{}))if(/^[1-8]:[0-2]$/.test(key)&&Number.isSafeInteger(val)&&val>=0)visits[key]=val;
   for(const [key,val] of Object.entries(raw.kills||{}))if(Object.hasOwn(TYPES,key)&&Number.isSafeInteger(val)&&val>=0)kills[key]=val;
   const camp=regionCamps(region)[region===cp.region?cp.index:0],l=raw.location;
   let location=null;

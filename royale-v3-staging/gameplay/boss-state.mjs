@@ -11,7 +11,7 @@ export function normalizeBossProgress(raw,victories,{strict=false,legacy=false}=
   for(const region of victories){
     const r=raw.records[region],c=r?.chest;
     if(!r||!Number.isSafeInteger(r.wins)||r.wins<1||!c||!['available','claimed','legacy'].includes(c.state)||!Number.isInteger(c.coins)||c.coins<0||c.coins>Math.max(100,bossChestCoins(BOSSES[region].level))||!Number.isInteger(c.roots)||c.roots<0||c.roots>2||!Array.isArray(c.items)||c.items.length>2)return null;
-    if(!c.items.every(i=>normalizeEquipmentItem(i,{allowRetired:legacy})&&itemDefinition(i)?.region===region&&(region>=4||itemDefinition(i)?.rarity==='ordinary')&&/^chest-[1-7]-[01]$/.test(i.uid)))return null;
+    if(!c.items.every(i=>normalizeEquipmentItem(i,{allowRetired:legacy})&&itemDefinition(i)?.region===region&&(region>=4||itemDefinition(i)?.rarity==='ordinary')&&/^chest-[1-8]-[01]$/.test(i.uid)))return null;
     if(new Set(c.items.map(i=>i.uid)).size!==c.items.length)return null;
     if(c.rewardVersion!==undefined&&c.rewardVersion!==1)return null;
     // Older victories already paid 100 coins immediately. Convert only still

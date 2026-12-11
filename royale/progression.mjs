@@ -27,9 +27,9 @@ export function regularLootOutcome(roll){return roll<LOOT.equipmentChance?'equip
 export const RESPAWN=Object.freeze({common:18,strong:36,elite:150,safeDistance:160});
 // A Phase 5 encounter coordinator will call this after a verified victory. No battle is fabricated here.
 export function bossVictory(world,region){
-  if(!Number.isInteger(region)||region<1||region>7||!world.unlocked.includes(region))return {ok:false};
+  if(!Number.isInteger(region)||region<1||region>8||!world.unlocked.includes(region))return {ok:false};
   const first=!world.bossVictories.includes(region);
   if(first)world.bossVictories.push(region);
-  if(region<7&&!world.unlocked.includes(region+1))world.unlocked.push(region+1);
+  if(region<8&&!world.unlocked.includes(region+1))world.unlocked.push(region+1);
   return {ok:true,first,coins:first?100:10};
 }

@@ -6,7 +6,7 @@ import {isRetiredHeadwear} from '../../royale/equipment.mjs';
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const floor=()=>({id:'arena-floor',x:0,y:ARENA.floor,w:1820,h:180,kind:'rock'});
 export const arenaSurfaces=()=>[floor(),{id:'arena-right',x:1820,y:-400,w:60,h:1180,kind:'rock'},...[650,1370].map((x,i)=>({id:`arena-platform-${i}`,x,y:440,w:140,h:20,oneWay:true,kind:'rock'}))];
-export function makeBoss(region,surface){const d=BOSSES[region];return {id:100,type:`boss-${region}`,boss:true,region,level:d.level,x:ARENA.bossX,y:ARENA.floor,prevX:ARENA.bossX,prevY:ARENA.floor,spawnX:ARENA.bossX,surface,spawnSurface:surface,w:region===4?240:140,h:region===4?165:180,hp:d.hp,maxHp:d.hp,damage:d.damage,face:-1,state:'idle',age:0,phase:1,pattern:0,flash:0,protection:0,stagger:0,attack:null,rooted:false,lifted:false,respawn:0};}
+export function makeBoss(region,surface){const d=BOSSES[region];return {id:100,type:`boss-${region}`,boss:true,region,level:d.level,x:ARENA.bossX,y:ARENA.floor,prevX:ARENA.bossX,prevY:ARENA.floor,spawnX:ARENA.bossX,surface,spawnSurface:surface,w:region===8?170:region===4?240:140,h:region===8?216:region===4?165:180,hp:d.hp,maxHp:d.hp,damage:d.damage,face:-1,state:'idle',age:0,phase:1,pattern:0,flash:0,protection:0,stagger:0,attack:null,rooted:false,lifted:false,respawn:0};}
 function attackZones(b,attack){
   const x=attack.targetX,y=ARENA.floor,shape=attack.shape;
   if(shape==='ground'||shape==='fall')return Array.from({length:attack.spots||1},(_,i)=>({x:clamp(x+(i-((attack.spots||1)-1)/2)*210,300,1720)-attack.width/2,y:shape==='ground'?y-52:80,w:attack.width,h:shape==='ground'?52:y-80}));

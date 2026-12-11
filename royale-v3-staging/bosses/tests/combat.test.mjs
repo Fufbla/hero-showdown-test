@@ -10,7 +10,7 @@ import {makePracticeGame,practiceRequest} from '../practice.mjs';
 import {drawBossAttackFX,drawDangerZone} from '../effects.mjs';
 const cases=[...Object.entries(BOSSES).map(([id,d])=>({id:Number(id),d,legend:false})),...Object.entries(LEGENDARY).map(([id,d])=>({id,d,legend:true}))];
 const actions=cases.flatMap(c=>[...new Set(c.d.patterns.flat())].map(kind=>({...c,kind})));
-test('verified roster includes all 15 bosses and all 77 attack entries',()=>{assert.equal(cases.length,15);assert.equal(actions.length,77);});
+test('verified roster includes all 16 bosses and all 81 attack entries',()=>{assert.equal(cases.length,16);assert.equal(actions.length,81);});
 function fixture(row,phase,face,edge){
  const b=row.legend?makeLegendary(row.id,{}):makeBoss(row.id,{});Object.assign(b,{x:edge,prevX:edge,phase,face});
  const hero={x:edge+face*100,y:600},hits=[],shots=[];

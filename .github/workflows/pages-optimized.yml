@@ -65,6 +65,7 @@ jobs:
           ln -s "$PWD/_site" /tmp/coop-site/hero-showdown-test
           python3 -m http.server 8174 --directory /tmp/coop-site >/tmp/coop-server.log 2>&1 &
           node test-only/four-powers/phase-eight/browser.cjs
+          node tools/release-build/phase-eight-browser.cjs
           node tools/release-build/local-coop-browser.cjs
           node tools/release-build/vice-production-browser.cjs
           node tools/release-build/new-costumes-production-browser.cjs

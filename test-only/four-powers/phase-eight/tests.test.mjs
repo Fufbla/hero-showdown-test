@@ -54,9 +54,9 @@ test('Both local co-op heroes start Phase 8 and share enemies',async()=>{
 test('Reserved cloud adapter writes only the isolated local namespace',async()=>{
  const map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>{assert.ok(k.startsWith(TEST_PREFIX));map.set(k,v);}};const profile=new CloudProfile({storage});await profile.login('0000000000');assert.equal(profile.slots[0].snapshot.world.region,8);assert.equal(profile.endpoint,null);await assert.rejects(profile.login('0000000001'));
 });
-test('Production remains seven phases and rejects isolated Phase 8 saves',()=>{
+test('Production includes Phase 8 and accepts its normal save format',()=>{
  const script="import {WORLD_REGIONS} from './royale/world.mjs';import {decodeSave} from './royale/core.mjs';import fs from 'node:fs';console.log(JSON.stringify({ids:WORLD_REGIONS.map(r=>r.id),decoded:!!decodeSave(fs.readFileSync(0,'utf8'))}));";
- const result=JSON.parse(execFileSync(process.execPath,['--import','./tools/release-build/register.mjs','--input-type=module','-e',script],{input:JSON.stringify(createPhaseEightSnapshot()),encoding:'utf8'}));assert.deepEqual(result,{ids:[1,2,3,4,5,6,7],decoded:false});
+ const result=JSON.parse(execFileSync(process.execPath,['--import','./tools/release-build/register.mjs','--input-type=module','-e',script],{input:JSON.stringify(createPhaseEightSnapshot()),encoding:'utf8'}));assert.deepEqual(result,{ids:[1,2,3,4,5,6,7,8],decoded:true});
 });
 
 test('Canvas boss is immediately ready and switches back to atlas loading for other regions',async()=>{
@@ -65,7 +65,7 @@ test('Canvas boss is immediately ready and switches back to atlas loading for ot
 });
 
 test('Eclipse sprites follow actual monster and boss combat states',async()=>{
- const {eclipsePose}=await import('./sprites.mjs');
+ const {eclipsePose}=await import('../../../royale/phase-eight/sprites.mjs');
  for(const [state,frame]of [['warn',3],['windup',3],['strike',4],['active',4],['recover',5],['idle',0]])assert.equal(eclipsePose({state},0),frame);
  assert.equal(eclipsePose({state:'strike',flash:.1},0),6);
  assert.equal(eclipsePose({state:'dead',age:.1},0),7);assert.equal(eclipsePose({state:'dead',age:.8},0),8);
@@ -76,23 +76,23 @@ test('Eclipse atlas loader checks dimensions and never claims failed art is read
  const sizes={hound:[1254,1254],watcher:[1290,1219],warden:[1254,1254],sovereign:[1289,1221]};
  try{
   globalThis.Image=class{set src(url){const id=url.match(/(hound|watcher|warden|sovereign)\.png/)[1];[this.naturalWidth,this.naturalHeight]=sizes[id];queueMicrotask(()=>this.onload());}};
-  const sprites=await import('./sprites.mjs?load-test');assert.equal(await sprites.prepareEclipseSprites(),true);assert.deepEqual(sprites.eclipseSpriteStatus(),{ready:true,errors:[]});
+  const sprites=await import('../../../royale/phase-eight/sprites.mjs?load-test');assert.equal(await sprites.prepareEclipseSprites(),true);assert.deepEqual(sprites.eclipseSpriteStatus(),{ready:true,errors:[]});
   globalThis.Image=class{set src(url){queueMicrotask(()=>this.onerror());}};
-  const failed=await import('./sprites.mjs?failure-test');assert.equal(await failed.prepareEclipseSprites(),false);assert.equal(failed.eclipseSpriteStatus().ready,false);assert.equal(failed.eclipseSpriteStatus().errors.length,4);
+  const failed=await import('../../../royale/phase-eight/sprites.mjs?failure-test');assert.equal(await failed.prepareEclipseSprites(),false);assert.equal(failed.eclipseSpriteStatus().ready,false);assert.equal(failed.eclipseSpriteStatus().errors.length,4);
  }finally{globalThis.Image=OldImage;}
 });
 
 test('Painted platform spans exactly the collision width with fixed top and no gaps',async()=>{
- const {platformSlices}=await import('./environment.mjs');
+ const {platformSlices}=await import('../../../royale/phase-eight/environment.mjs');
  for(const s of regionSurfaces(8)){const original=structuredClone(s),pieces=platformSlices(s);let edge=s.x;for(const p of pieces){assert.ok(Math.abs(p.x-edge)<.001);assert.equal(p.y,s.y);assert.ok(p.sw>0&&p.w>0);assert.ok(p.sx>=0&&p.sx+p.sw<=2172);assert.ok(p.sy+p.sh<=724);edge=p.x+p.w;}assert.ok(Math.abs(edge-s.x-s.w)<.001);assert.deepEqual(s,original);}
 });
 test('Painted background covers every viewport throughout camera travel',async()=>{
- const {backdropLayout}=await import('./environment.mjs');
+ const {backdropLayout}=await import('../../../royale/phase-eight/environment.mjs');
  for(const [w,h]of [[1440,900],[844,390],[390,844]])for(const cx of [-100,0,2000,6200])for(const cy of [-600,0,600]){const p=backdropLayout(w,h,cx,cy);assert.ok(p.tw>=w);assert.ok(p.y<=0);assert.ok(p.y+p.th>=h);assert.ok(Number.isFinite(p.offset));}
 });
 test('Environment assets report readiness only after all four images load',async()=>{
  const OldImage=globalThis.Image;const sizes={'citadel-backdrop':[1536,1024],'citadel-portal':[1024,1536],'citadel-platform':[2172,724],'citadel-masonry':[1254,1254]};
- try{globalThis.Image=class{set src(url){const key=url.match(/(citadel-[a-z]+)\.png/)[1];[this.naturalWidth,this.naturalHeight]=sizes[key];queueMicrotask(()=>this.onload());}};const art=await import('./environment.mjs?test-success');assert.equal(await art.prepareEclipseEnvironment(),true);assert.deepEqual(art.eclipseEnvironmentStatus(),{ready:true,errors:[]});
- globalThis.Image=class{set src(url){queueMicrotask(()=>this.onerror());}};const bad=await import('./environment.mjs?test-failure');assert.equal(await bad.prepareEclipseEnvironment(),false);assert.equal(bad.eclipseEnvironmentStatus().ready,false);assert.equal(bad.eclipseEnvironmentStatus().errors.length,4);
+ try{globalThis.Image=class{set src(url){const key=url.match(/(citadel-[a-z]+)\.png/)[1];[this.naturalWidth,this.naturalHeight]=sizes[key];queueMicrotask(()=>this.onload());}};const art=await import('../../../royale/phase-eight/environment.mjs?test-success');assert.equal(await art.prepareEclipseEnvironment(),true);assert.deepEqual(art.eclipseEnvironmentStatus(),{ready:true,errors:[]});
+ globalThis.Image=class{set src(url){queueMicrotask(()=>this.onerror());}};const bad=await import('../../../royale/phase-eight/environment.mjs?test-failure');assert.equal(await bad.prepareEclipseEnvironment(),false);assert.equal(bad.eclipseEnvironmentStatus().ready,false);assert.equal(bad.eclipseEnvironmentStatus().errors.length,4);
  }finally{globalThis.Image=OldImage;}
 });
