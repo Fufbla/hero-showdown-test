@@ -16,7 +16,7 @@ const base='http://127.0.0.1:8175/';
   await cards.nth(2).waitFor({state:'visible'});
   for(const [i,name] of ['Level 99','Level 110','Level 120'].entries())assert((await cards.nth(i).innerText()).includes(name));
   await cards.nth(2).getByRole('button',{name:'Continue →'}).click();
-  await page.getByLabel('MAX LEVEL',{exact:true}).waitFor({state:'attached'});
+  await page.locator('#xp-text').filter({hasText:'MAX LEVEL'}).waitFor({state:'attached'});
   await page.getByText('↑ Enter Portal',{exact:true}).click();
   await page.getByText('Eclipse Sovereign · Lv 120',{exact:true}).waitFor();
   await page.waitForTimeout(1800);

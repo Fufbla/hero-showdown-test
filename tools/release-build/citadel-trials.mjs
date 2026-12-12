@@ -47,8 +47,8 @@ export function singleCast(level,id){
  const g=adventurer(level,{powers:[id,...['fireball','roots','steel','seismicSmash'].filter(p=>p!==id)].slice(0,4)});
  g.started=true;
  const e=g.enemies.find(e=>e.level===120&&!e.flying);
- g.enemies=[e]; Object.assign(e,{x:625,y:600,spawnX:625,hp:e.maxHp,protection:0,stun:10});
- Object.assign(g.hero,{x:574,y:600,grounded:true,face:1});
+ g.enemies=[e]; Object.assign(e,{hp:e.maxHp,protection:0,stagger:10});
+ Object.assign(g.hero,{x:e.x-51,y:e.y,grounded:true,face:1});
  const stats=g.powers.stats(id);
  const cast=g.powers.activate(id);
  for(let i=0;i<390&&e.hp>0;i++)g.step(STEP,{});

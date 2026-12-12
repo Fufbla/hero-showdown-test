@@ -19,6 +19,7 @@ jobs:
       - run: node tools/build-royale-release.cjs
       - run: node tools/release-build/build-citadel-preview.cjs
       - run: node tools/release-build/citadel-portable.cjs
+      - run: node tools/release-build/check-citadel-migration.cjs
       - run: node tools/release-build/check.cjs
       - run: node --test royale-v3-staging/starter-suit/tests/starter-suit.test.mjs
         if: ${{ !cancelled() }}
@@ -26,6 +27,20 @@ jobs:
         if: ${{ !cancelled() }}
       - run: node --import ./test-only/four-powers/register.mjs --test --test-concurrency=1 test-only/four-powers/new-costumes/tests/*.test.mjs
         if: ${{ !cancelled() }}
+  play:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --prefix tools/release-build
+      - run: npm install --no-save --no-package-lock @napi-rs/canvas@0.1.100 playwright@1.56.1
+      - run: node tools/build-royale-release.cjs
+      - run: node tools/release-build/build-citadel-preview.cjs
+      - run: node tools/release-build/citadel-portable.cjs
       - run: npx playwright install --with-deps chromium
         if: ${{ !cancelled() }}
       - name: Offline playable files
