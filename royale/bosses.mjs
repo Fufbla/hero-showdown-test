@@ -99,7 +99,7 @@ export const bossMethods={
     const reward=bossVictory(this.world,fight.region);if(!reward.ok)return false;
     const existing=this.bossProgress.records[fight.region];
     this.bossProgress.records[fight.region]=existing?{...existing,wins:existing.wins+1}:{wins:1,chest:rollChest(fight.region,this.random)};
-    this.hero.coins=Math.min(999999,this.hero.coins+reward.coins);const xp=this.hero.level<LEVEL_CAP?monsterXP(BOSSES[fight.region].xp,this.hero.level,BOSSES[fight.region].level):0;this.gainXP(xp);
+    this.hero.coins=Math.min(999999,this.hero.coins+reward.coins);const xp=this.hero.level<LEVEL_CAP?monsterXP(BOSSES[fight.region].xp):0;this.gainXP(xp);
     this.bossEncounter=null;this.arenaScene.cleared=true;this.powers.cancelEffects();this.cancelMergeEffects();this.legendaryHazards=[];this.disruptedPower=null;this.pendingLegendaryVictory=null;this.clearEnemyShots();this.hero.attack=null;this.hero.attackBuffer=null;this.combatTimer=0;
     this.emit('boss-victory',{...reward,xp,name:BOSSES[fight.region].name,region:fight.region});return true;
   },

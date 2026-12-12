@@ -119,7 +119,7 @@ export const journeyMethods={
     if(e.rewarded||!Number.isFinite(e.hp)||e.hp>0||e.state!=='dead')return;e.rewarded=true;
     const h=this.hero,info=e.citadel||TYPES[e.type];if(!info)return;
     this.kills++;this.species.add(e.type);this.world.kills[e.type]=(this.world.kills[e.type]||0)+1;
-    const summoned=e.summoned===true,xp=summoned||h.level===LEVEL_CAP?0:monsterXP(info.xp,h.level,e.level||info.level),regular=!isBoss(e),coins=regular&&!summoned?monsterCoins(e.level??info.level):0;
+    const summoned=e.summoned===true,xp=summoned||h.level===LEVEL_CAP?0:monsterXP(info.xp),regular=!isBoss(e),coins=regular&&!summoned?monsterCoins(e.level??info.level):0;
     h.coins=Math.min(999999,h.coins+coins);this.gainXP(xp);
     const root=false,item=null; // Regular monsters award coins and unchanged XP only.
     this.emit('reward',{x:e.x,y:e.y-24,xp,coins,root,item:!!item,enemy:info.name});

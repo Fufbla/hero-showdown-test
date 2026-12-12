@@ -117,7 +117,7 @@ export const journeyMethods={
     if(e.rewarded||!Number.isFinite(e.hp)||e.hp>0||e.state!=='dead')return;e.rewarded=true;
     const h=this.hero,info=TYPES[e.type];if(!info)return;
     this.kills++;this.species.add(e.type);this.world.kills[e.type]=(this.world.kills[e.type]||0)+1;
-    const summoned=e.summoned===true,xp=summoned?0:monsterXP(info.xp,h.level,e.level||info.level),regular=!isBoss(e),coins=regular&&!summoned?(this.clock().night?2:1):0;
+    const summoned=e.summoned===true,xp=summoned||h.level===LEVEL_CAP?0:monsterXP(info.xp),regular=!isBoss(e),coins=regular&&!summoned?(this.clock().night?2:1):0;
     h.coins=Math.min(999999,h.coins+coins);this.gainXP(xp);
     let root=false,item=null;
     if(regular&&!summoned){

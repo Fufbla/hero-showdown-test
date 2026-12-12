@@ -76,14 +76,20 @@ test('progression has no threshold migration and preserves every old level, XP a
   assert.deepEqual(restored.powers.data.levels,saved.powers.levels);assert.deepEqual(restored.look,saved.look);
  }
 });
-test('positive solo rewards stop tapering at 10% and never round to zero',()=>{
- for(let hero=1;hero<LEVEL_CAP;hero++)for(let enemy=1;enemy<=LEVEL_CAP;enemy++){
-  const gap=hero-enemy,multiplier=gap<=3?1:gap<=6?.75:gap<=10?.35:.1;
-  for(const base of [1,13,125,1000,5000]){
-   assert.equal(monsterXP(base,hero,enemy),Math.max(1,Math.floor(base*multiplier)));
+test('every hero below the cap earns the full advertised XP, even in earlier regions',()=>{
+ const g=new Game();
+ for(let hero=1;hero<LEVEL_CAP;hero++){
+  for(const [type,info] of Object.entries(TYPES)){
+   Object.assign(g.hero,{level:hero,xp:0});
+   const foe={type,level:info.level,state:'dead',hp:0,x:0,y:0};
+   g.reward(foe);
+   const rewards=g.drain().filter(e=>e.type==='reward');
+   assert.equal(rewards.length,1);
+   assert.equal(rewards[0].xp,info.xp,`${type} vs level ${hero}`);
+   if(info.xp<xpForLevel(hero))assert.equal(g.hero.xp,info.xp);
   }
  }
- assert.equal(monsterXP(0,119,1),0);
+ assert.equal(monsterXP(0),0);
 });
 test('one low-level kill can finish the last level exactly once',()=>{
  const g=new Game(),h=g.hero;
@@ -93,7 +99,7 @@ test('one low-level kill can finish the last level exactly once',()=>{
  for(const e of [first,first,second]){
   Object.assign(e,{state:'dead',hp:0});g.reward(e);
  }
- assert.deepEqual(g.drain().filter(e=>e.type==='reward').map(e=>e.xp),[1,0]);
+ assert.deepEqual(g.drain().filter(e=>e.type==='reward').map(e=>e.xp),[14,0]);
  assert.equal(h.level,LEVEL_CAP);assert.equal(h.xp,0);
  assert.equal(g.powers.data.points,points+1);
 });
@@ -144,7 +150,7 @@ test('co-op restores full shared rewards across differing levels and a capped co
  s.games[0].hero.level=66;s.games[1].hero.level=99;credits.fill(0);
  const capped=s.games[0].enemies[3];Object.assign(capped,{type:'wisp',level:66,state:'dead',hp:0});
  s.authority.reward(s.heroes[0],capped);
- assert.equal(credits[0]+credits[1],monsterXP(TYPES.wisp.xp,66,66));
+ assert.equal(credits[0]+credits[1],TYPES.wisp.xp);
  assert(credits[0]>0);assert(Math.abs(credits[0]-credits[1])<=1);
 });
 test('each co-op hero gets independent hit protection, including the same enemy volley',()=>{

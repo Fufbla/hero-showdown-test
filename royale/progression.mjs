@@ -1,12 +1,7 @@
 export {LEVEL_CAP, PROGRESSION, xpForLevel, maximumHP} from '../royale-v3-staging/levels.mjs';
-export function xpMultiplier(heroLevel,monsterLevel){
-  const gap=heroLevel-monsterLevel;
-  return gap<=3?1:gap<=6?.75:gap<=10?.35:.1;
-}
-// Keep weaker enemies worthwhile without turning zero-reward helpers into XP sources.
-export function monsterXP(base,heroLevel,monsterLevel){
-  if(!Number.isFinite(base)||base<=0)return 0;
-  return Math.max(1,Math.floor(base*xpMultiplier(heroLevel,monsterLevel)));
+// XP belongs to the enemy's authored spawn. Hero level only determines when progression stops.
+export function monsterXP(base){
+  return Number.isFinite(base)&&base>0?Math.floor(base):0;
 }
 export const CLOCK=Object.freeze({day:30*60*1000,night:10*60*1000});
 export function worldClock(reference,now=Date.now(),region=1){

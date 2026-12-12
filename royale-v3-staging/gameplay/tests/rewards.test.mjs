@@ -6,18 +6,17 @@ import {BOSSES} from '../../../royale/boss-data.mjs';
 import {LEGENDARY,LEGENDARY_HP} from '../../../royale/legendary-data.mjs';
 import {makeBoss} from '../../../royale/bosses.mjs';
 import {makeLegendary} from '../../../royale/legendary-bosses.mjs';
-import {monsterXP} from '../../../royale/progression.mjs';
 import {TYPES} from '../../../royale/world.mjs';
 import {normalizeBossProgress} from '../../../royale/boss-state.mjs';
 import {LocalSession,captureProgress} from '../../../royale/local-coop/session.mjs';
 const base=await import('data:text/javascript;base64,'+Buffer.from(readFileSync(new URL('../../../royale/boss-data.mjs',import.meta.url))).toString('base64'));
 const expected=l=>l<20?1:l<30?2:l<40?3:l<50?5:l<60?8:l<70?12:l<80?18:l<90?25:35;
 const expectedBoss=l=>l<20?100:l<40?200:l<60?400:l<80?750:l<120?1200:3500;
-for(const night of [false,true])test(`all 99 actual monster levels award exact coins, level-adjusted XP, no drops (${night?'night':'day'})`,()=>{
+for(const night of [false,true])test(`all 99 actual monster levels award exact coins, full XP, no drops (${night?'night':'day'})`,()=>{
  for(let level=1;level<=99;level++){
   const g=new Game({random:()=>{throw Error('A monster must not roll loot');}});g.clock=()=>({night});
   const e=g.enemies[0];e.level=level;e.hp=0;e.state='dead';const hp=TYPES[e.type].hp;
-  g.reward(e);assert.equal(g.hero.coins,expected(level));assert.equal(g.hero.xp,monsterXP(TYPES[e.type].xp,1,level));
+  g.reward(e);assert.equal(g.hero.coins,expected(level));assert.equal(g.hero.xp,TYPES[e.type].xp);
   assert.deepEqual(g.loot,[]);assert.equal(TYPES[e.type].hp,hp);g.reward(e);assert.equal(g.hero.coins,expected(level));
  }
 });
@@ -32,10 +31,11 @@ test('all 15 bosses double HP exactly once; damage, attacks and movement definit
 function defeat(g){g.combatTimer=0;g.hero.grounded=true;assert(g.enterBoss());for(const e of g.enemies){e.hp=0;e.state='dead';}assert(g.completeBoss());}
 for(const id of [1,2,3,4,5,6,7,8])test(`region ${id}: one coin-only first chest, repeat reward verified, save/reload cannot duplicate`,()=>{
  const g=new Game();g.loadRegion(id);g.hero.level=99;defeat(g);
+ assert.equal(g.hero.xp,BOSSES[id].xp);
  const coins=expectedBoss(BOSSES[id].level);assert.equal(g.hero.coins,0);assert.equal(g.availableChest().coins,coins);assert.equal(g.availableChest().roots,0);assert.deepEqual(g.availableChest().items,[]);
  const loaded=decodeSave(g.save());assert(loaded);const restored=new Game({save:loaded});
  assert(restored.claimChest());assert.equal(restored.hero.coins,coins);assert.equal(restored.healthRoots,0);assert.deepEqual(restored.inventory.pending,[]);assert(!restored.claimChest());
- const again=new Game({save:decodeSave(restored.save())});assert(!again.claimChest());again.leaveBoss();defeat(again);assert.equal(again.hero.coins,coins+(id===8?450:10));assert.equal(again.availableChest(),null);
+ const again=new Game({save:decodeSave(restored.save())});assert(!again.claimChest());again.leaveBoss();defeat(again);assert.equal(again.hero.xp,2*BOSSES[id].xp);assert.equal(again.hero.coins,coins+(id===8?450:10));assert.equal(again.availableChest(),null);
 });
 test('legacy unclaimed chest migration deducts the 100 already paid; claimed rewards and owned equipment are preserved',()=>{
  for(const id of [1,2,3,4,5,6,7,8]){
