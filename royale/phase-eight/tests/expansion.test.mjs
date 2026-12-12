@@ -39,7 +39,7 @@ test('one level-99 hero takes the free exit with a Phase 7 win, levels up and sp
  g.hero.coins=0;g.portalPickupGuard=null;g.enterPortal();assert.equal(g.regionId,8);
  g.gainXP(xpForLevel(99)+xpForLevel(100)+27);assert.equal(g.hero.level,101);assert.equal(g.hero.xp,27);
  g.gainXP(10000000);assert.equal(g.hero.level,120);assert.equal(g.hero.xp,0);assert.equal(ledger(g),119);
- assert(g.visitTree());const s=snap(g);assert.equal(powerUpgradeSnapshot(g,s,'fireball').ok,false);
+ assert(g.visitTree());const s=snap(g);assert.equal(powerUpgradeSnapshot(g,s,'fireball').ok,true);
  const spent=powerUpgradeSnapshot(g,s,'roots');assert(spent.ok);assert.equal(spent.snapshot.powers.points,20);
  const reset=preparePowerReset({...spent.snapshot,coins:1500});assert.equal(reset.points,119);assert.equal(reset.snapshot.coins,500);
  assert.equal(reset.snapshot.powers.levels.fireball,0);assert.deepEqual(reset.snapshot.world,s.world);

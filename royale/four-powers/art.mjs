@@ -2,7 +2,7 @@ import {drawEris,drawPowerWorld as baseWorld,drawPowerHero as baseHero} from '..
 import {starterSuit} from '../../royale-v3-staging/starter-suit/engine.mjs';
 import {costumeSprites} from '../../royale-v3-staging/costumes/engine.mjs';
 import {kingJamesSprites} from '../../royale-v3-staging/kingjames/outfit-engine.mjs';
-import {powerStats} from './powers.mjs';
+import {POWER_CAP,powerStats} from './powers.mjs';
 export {drawEris};
 let atlas,animals,ready=false,pending;
 const image=url=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error('Power artwork failed to load'));im.src=url.href;});
@@ -56,6 +56,7 @@ export function drawFourWorld(c,game){
    // The outer shockwave ends at precisely the simulation's radius.
    for(const k of [1,.83]){c.strokeStyle=k===1?'#efffb0':'#b8ef52';c.lineWidth=k===1?3:1.5;c.beginPath();c.ellipse(0,0,r*k,r*.14*k,0,0,Math.PI*2);c.stroke();}
    const intensity=f.level/20;
+   if(f.level===POWER_CAP){c.strokeStyle="#ffd473";c.lineWidth=2;c.beginPath();c.ellipse(0,0,r*.67,r*.09,0,0,Math.PI*2);c.stroke();}
    for(let i=0;i<6+Math.floor(intensity*5);i++){
     const a=i*2.39996,reach=r*(.52+(i%3)*.13),x=Math.cos(a)*reach,y=Math.sin(a)*reach*.13;
     stroke(c,[[0,0],[x*.42,y*.7],[x*.69,y-2],[x,y]],'#736239',1.5);
@@ -87,6 +88,7 @@ export function drawPowerHero(c,game,pos,pose){
  const color=id==='strength'?'#ffdf69':'#8ff9eb';
  for(let i=0;i<4;i++)stroke(c,[[31-i*3,y+(i-1.5)*5],[reach+3-r*.7,y+(i-1.5)*3]],i===1?'#fffff1':color,i===1?4:2);
  if(id==='superKick'){c.strokeStyle=color;c.lineWidth=5;c.beginPath();c.ellipse(reach*.66,y,reach*.33,10,-.16,-1.1,1.1);c.stroke();}
+ if(game.powers.data?.levels?.[id]===POWER_CAP)burst(c,reach+3-r*.75,y,r*1.25,"#fff2ad");
  burst(c,reach+3-r*.75,y,r,color);c.restore();
 }
 export function artStatus(){return {ready,animals:animals?Object.keys(animals):[],starterSlam:!!starterSuit.manifest?.animations.seismicSmash};}

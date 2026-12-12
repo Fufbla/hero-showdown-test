@@ -170,7 +170,7 @@ export class ErisMenu{
       const learned=g.powers.data.levels.speed, bonus=matchingSpeedBonus(this.previewInventory,LEVEL_CAP);
       const stats=powerStats('speed',learned,{equipment:{speedLevels:bonus}});
       p.append(el('p',`Equip the matching outfit for +${defs[0].speedLevels} effective Speed levels. Speed is passive.`,'set-note'));
-      p.append(el('p',learned?`Speed preview · learned ${learned} + armor ${bonus} = level ${stats.level} · running ${formatStat('moveSpeed',stats.runBonus)} · attack speed ${formatStat('attackSpeed',stats.attackBonus)}. Total caps are +60% and +50%.`:'Learn Speed to use its armor bonus.'));
+      p.append(el('p',learned?`Speed preview · learned ${learned} + armor ${bonus} = level ${stats.level} · running ${formatStat('moveSpeed',stats.runBonus)} · attack speed ${formatStat('attackSpeed',stats.attackBonus)}. Caps rise from +60% and +50% to +70% and +55% at mastery.`:'Learn Speed to use its armor bonus.'));
     }else if(defs[0].superKickLevels){
       const learned=g.powers.data.levels.superKick, bonus=matchingSuperKickBonus(this.previewInventory,LEVEL_CAP);
       const stats=powerStats('superKick',learned,{heroLevel:g.hero.level,equipment:{...appliedEquipment(g,this.previewInventory,LEVEL_CAP),superKickLevels:bonus}});
@@ -200,7 +200,7 @@ export class ErisMenu{
       const level=g.powers.data.levels.fireball, bonus=matchingFireballBonus(this.previewInventory,LEVEL_CAP);
       p.append(el('p',`Matching chest armor and boots grant +${defs[0].fireballLevels} effective Fireball levels. The complete outfit also adds 4 Fireball damage.`,'set-note'));
       p.append(el('p',level?`Fireball preview · learned ${level} + armor ${bonus} = level ${level+bonus}`:'Learn Fireball to use its armor bonus.'));
-    }else p.append(el('p','The complete matching outfit applies its full stat totals. Running +60% and attack speed +50% caps include powers.','set-note'));
+    }else p.append(el('p','The complete matching outfit applies its full stat totals. Speed caps include equipment and reach +70% running and +55% attack speed at mastery.','set-note'));
     if(this.mode==='buy'){
       const cost=armorOutfitPrice(defs),b=button(`Review purchase · ${cost} coins`,()=>this.reviewBuy(e),'primary');b.id='review-purchase';b.disabled=g.hero.level<defs[0].level||g.hero.coins<cost;p.append(b);
       if(g.hero.level<defs[0].level)p.append(el('p',`Unlocks at hero level ${defs[0].level}. You can inspect and preview it now.`,'shop-warning'));else if(g.hero.coins<cost)p.append(el('p',`You need ${cost-g.hero.coins} more coins.`,'shop-warning'));
@@ -232,3 +232,4 @@ export class ErisMenu{
     const heal=button('Use one Health Root now',async()=>{const r=await this.transaction(()=>g.useHealthRoot());if(r.ok){this.roots();this.update();}},'secondary');heal.id='eris-heal';heal.disabled=!g.healthRoots||g.hero.hp>=g.hero.maxHp;s.append(heal);
   }
 }
+

@@ -19,6 +19,7 @@ jobs:
       - run: npm install --no-save --no-package-lock @napi-rs/canvas@0.1.100 playwright@1.56.1
       - run: node tools/build-royale-release.cjs
       - run: node tools/release-build/check-citadel-migration.cjs
+      - run: node --import ./tools/release-build/register.mjs --test royale/four-powers/mastery.test.mjs
       - run: node tools/release-build/check.cjs
       - run: node --test royale-v3-staging/starter-suit/tests/starter-suit.test.mjs
         if: ${{ !cancelled() }}
@@ -39,6 +40,7 @@ jobs:
       - run: npm install --no-save --no-package-lock @napi-rs/canvas@0.1.100 playwright@1.56.1
       - run: node tools/build-royale-release.cjs
       - run: node tools/release-build/build-citadel-preview.cjs
+      - run: node tools/release-build/mastery-demo.cjs
       - uses: actions/upload-artifact@v4
         with:
           name: mastery-scripts
@@ -49,11 +51,11 @@ jobs:
             _preview/public/hero-showdown-test/royale/local-coop
       - run: npx playwright install --with-deps chromium
         if: ${{ !cancelled() }}
-      - name: Offline playable files
+      - name: Isolated mastery demo
         if: ${{ !cancelled() }}
         run: |
           python3 -m http.server 8175 --directory _preview/public >/tmp/demo-server.log 2>&1 &
-          node tools/release-build/citadel-preview-check.cjs
+          MASTERY_DEMO=1 node tools/release-build/citadel-preview-check.cjs
       - name: Isolated browser regressions
         if: ${{ !cancelled() }}
         env:

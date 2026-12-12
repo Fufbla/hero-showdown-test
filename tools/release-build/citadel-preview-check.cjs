@@ -10,8 +10,13 @@ const base='http://127.0.0.1:8175/';
   page.on('pageerror',e=>errors.push(e.message));
   page.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith(base))outside.push(r.url())});
   const file=pathToFileURL(path.resolve('_preview/Hero-Royale-120.html')).href;
-  await context.setOffline(true);
-  await page.goto(file);
+  const mastery=process.env.MASTERY_DEMO==='1';
+  await context.setOffline(!mastery);
+  await page.goto(mastery?base+'hero-showdown-test/royale/gameplay/':file);
+  if(mastery){
+   const ranks=await page.evaluate(()=>Object.values(JSON.parse(localStorage.getItem('hr25-preview:healthia.royale.profiles.v2')).slots[2].snapshot.powers.levels));
+   assert.deepEqual(ranks,Array(10).fill(25));
+  }
   await page.locator('#hero-art-status').waitFor({state:'hidden',timeout:14000});
   const cards=page.locator('#hero-slots .hero-slot');
   await cards.nth(2).waitFor({state:'visible'});
@@ -24,7 +29,7 @@ const base='http://127.0.0.1:8175/';
   assert.equal(await page.locator('#boss-name').textContent(),'Eclipse Sovereign · Lv 120');
   await page.waitForTimeout(1800);
   await page.screenshot({path:dir+'/solo-120.png'});
-  console.log('Standalone file loaded three slots and entered the Sovereign encounter offline.');
+  console.log('Loaded three slots and entered the Sovereign encounter.');
   console.log('Extra art requests',Array.from(new Set(outside)).slice(0,12));
   await context.setOffline(false);
   assert(!outside.some(s=>s.includes('supabase')||s.includes('preview.invalid')));

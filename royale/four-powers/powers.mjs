@@ -80,7 +80,7 @@ function baseStats(id,level,{heroLevel=1,equipment={}}={}) {
     return reference.damage*reference.duration+eq.damage;
   };
   switch(id) {
-    case 'strength': return {...base,targets:n,damage:offensiveDamage(id,45+8*(level-1)+2*(strength-eq.strength),level,heroLevel)+2*eq.strength+eq.damage,bossEffectiveness:scale(Math.min(level,POWER_CAP),.25,1),reach:86};
+    case 'strength': return {...base,targets:n,damage:offensiveDamage(id,45+8*(level-1)+2*(strength-eq.strength),level,heroLevel)+2*eq.strength+eq.damage,bossEffectiveness:scale(Math.min(level,BASE_RANK),.25,1),reach:86};
     case 'superKick': return {...base,kicks:n+1,damage:offensiveDamage(id,16+2*(level-1)+.5*(strength-eq.strength),level,heroLevel)+.5*eq.strength+eq.damage,reach:105};
     case 'animalAllies': {
       const animal=level>=20?'spirit-stag':level>=15?'panther':level>=10?'bear':level>=5?'hawk':'wolf';
