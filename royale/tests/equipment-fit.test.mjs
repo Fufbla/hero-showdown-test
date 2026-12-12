@@ -11,8 +11,11 @@ test('pauldron rotation follows its own upper arm, with no hero mutation',()=>{
  const p={m:{arms:[[[0,0],[0,30]],[[10,0],[10,30]]]},arms:[[[0,0],[30,0]],[[10,0],[10,30]]]};const before=JSON.stringify(p);
  assert.equal(shoulderRotation(p,0),-Math.PI/2);assert.equal(shoulderRotation(p,1),0);assert.equal(JSON.stringify(p),before);
 });
-test('all 81 helmet designs use face-sized registration; open crowns keep hair',()=>{
- const helmets=Object.values(EQUIPMENT).filter(i=>i.part==='helmet'&&armorCollection(i));assert.equal(helmets.length,81);
+test('all original and Citadel helmet designs use face-sized registration; open crowns keep hair',()=>{
+ const helmets=Object.values(EQUIPMENT).filter(i=>i.part==='helmet'&&armorCollection(i));
+ assert.equal(helmets.filter(i=>i.level<100).length,81);
+ for(const level of [100,110,120])assert.equal(helmets.filter(i=>i.level===level).length,8);
+ assert.equal(helmets.length,105);
  for(const item of helmets)for(const view of ['front','right','back','left']){const fit=headwearFit(item,view);assert.ok(fit.width>=(item.setId==='agility-prism'&&view==='front'?.68:1.3),item.id);assert.ok(fit.profileWidth>1.2,item.id);}
  assert.equal(headwearFit({setId:'whirlwind-eyewall'}).hair,'tucked');assert.equal(headwearFit({setId:'roots-lattice'}).hair,'open');
  assert.equal(headwearFit({setId:'speed-switchback'}).mirrorProfile,true);

@@ -65,10 +65,14 @@ test('complete modern outfits preserve authored stats and use the approved purch
  for(const setId of families){
   const all=Object.values(EQUIPMENT).filter(d=>d.setId===setId),inv=inventoryFor(setId);
   const expected=Object.fromEntries(STAT_KEYS.map(k=>[k,Number(all.reduce((n,d)=>n+(d.stats[k]||0),0).toFixed(4))]));
-  assert.deepEqual(equipmentBonuses(inv,99),expected,setId);
+  const required=Math.max(1,...all.map(d=>d.level||1));
+  assert.deepEqual(equipmentBonuses(inv,required),expected,setId);
+  if(required>=100){
+   assert.deepEqual(equipmentBonuses(inv,required-1),Object.fromEntries(STAT_KEYS.map(k=>[k,0])),setId);
+  }
   assert.deepEqual(armorOutfitStats(setId),expected,setId);
   const shop=activeArmorShopDefinitions({setId});
-  const prices={10:100,20:300,30:700,40:1300,50:2200,60:3500,70:5200,80:7300,90:10000};
+  const prices={10:100,20:300,30:700,40:1300,50:2200,60:3500,70:5200,80:7300,90:10000,100:13000,110:17000,120:22000};
   assert.equal(armorOutfitPrice(setId),prices[shop[0]?.level]??all.reduce((n,d)=>n+d.catalogValue,0));
   if(all.some(d=>d.shop)){assert.deepEqual(shop.map(d=>d.part),['chest','boots']);assert.equal(armorOutfitPrice(shop),armorOutfitPrice(setId));}
  }
