@@ -1,0 +1,48 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
+const base='http://127.0.0.1:8175/';
+(async()=>{
+ const browser=await chromium.launch({headless:true});
+ const dir='docs/phase-eight';fs.mkdirSync(dir,{recursive:true});
+ const errors=[],outside=[];
+ try{
+  const context=await browser.newContext({viewport:{width:1280,height:720}});
+  const page=await context.newPage();
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith(base))outside.push(r.url())});
+  const file=pathToFileURL(path.resolve('_preview/Hero-Royale-120.html')).href;
+  await context.setOffline(true);
+  await page.goto(file);
+  const cards=page.locator('#hero-slots .hero-slot');
+  await cards.nth(2).waitFor({state:'visible'});
+  for(const [i,name] of ['Level 99','Level 110','Level 120'].entries())assert((await cards.nth(i).innerText()).includes(name));
+  await cards.nth(2).getByRole('button',{name:'Continue →'}).click();
+  await page.getByLabel('MAX LEVEL',{exact:true}).waitFor({state:'attached'});
+  await page.getByText('↑ Enter Portal',{exact:true}).click();
+  await page.getByText('Eclipse Sovereign · Lv 120',{exact:true}).waitFor();
+  await page.waitForTimeout(1800);
+  await page.screenshot({path:dir+'/solo-120.png'});
+  console.log('Standalone file loaded three slots and entered the Sovereign encounter offline.');
+  await context.setOffline(false);
+  assert(!outside.some(s=>s.includes('supabase')||s.includes('preview.invalid')));
+  outside.length=0;
+  await context.addInitScript(()=>{
+    navigator.getGamepads=()=>[0,1].map(index=>({index,id:'Demo controller '+index,mapping:'standard',connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))}));
+  });
+  await page.goto(base);
+  await page.getByRole('link',{name:'Local co-op'}).click();
+  await page.locator('#intro-skip').click();await page.locator('#royale-intro').waitFor({state:'detached'});
+  for(let i=0;i<2;i++){
+   const card=page.locator('.player-card').nth(i);
+   await card.getByRole('button',{name:'Load Heroes',exact:true}).click();
+   await card.locator('.hero-choice').filter({hasText:i?'Sol':'Ash'}).click();
+   await card.getByRole('button',{name:'Ready',exact:true}).click();
+  }
+  await page.locator('#start').click();await page.locator('#play').waitFor({state:'visible'});
+  await page.waitForTimeout(2100);await page.screenshot({path:dir+'/coop-99-120.png'});
+  assert.match(await page.locator('#hud-0').innerText(),/99/);
+  assert.match(await page.locator('#hud-1').innerText(),/120/);
+  assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);
+  console.log('Mixed-level demo uses isolated profiles and both HUDs with no external connections.');
+ }catch(e){console.error(errors.slice(0,6),outside.slice(0,4));const p=browser.contexts()[0].pages()[0];console.error((await p.locator('body').innerText()).slice(0,1300));await p.screenshot({path:dir+'/demo-error.png'});throw e;}
+ finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1});

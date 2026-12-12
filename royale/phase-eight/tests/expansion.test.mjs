@@ -11,7 +11,7 @@ import {LocalSession} from '../../local-coop/session.mjs';
 import {EQUIPMENT,activeArmorShopDefinitions} from '../../equipment.mjs';
 import {resaleValue} from '../../costume-catalog.mjs';
 import {boardIndex,WORLD_REGIONS} from '../../world.mjs';
-import {adventurer,fight} from '../../../tools/release-build/citadel-trials.mjs';
+import {adventurer,fight,singleCast} from '../../../tools/release-build/citadel-trials.mjs';
 import {regionPortals} from '../../../royale-v3-staging/gameplay/portal-layout.mjs';
 import {guardEconomySave} from '../../../royale-v3-staging/gameplay/economy-save-guard.mjs';
 const snap=g=>JSON.parse(g.save());
@@ -104,4 +104,28 @@ test('real-time step simulation clears all Sovereign patterns with legal armor a
  const finale=fight(120),prior=fight(120,true,7);
  assert(finale.won&&prior.won);assert(finale.seconds>prior.seconds);
  assert.equal(finale.patterns.length,4);assert(finale.waves>0);assert.equal(fight(120,false).hp,0);
+});
+
+test('every offensive power damages a level 120 Warden and retains its cooldown',()=>{
+ for(const [id,cooldown] of Object.entries({strength:8,superKick:6,fireball:5,roots:10,whirlwind:12,animalAllies:6,seismicSmash:6})){
+  const low=singleCast(99,id),high=singleCast(120,id);
+  assert(low[0]&&high[0],id);assert(low[1]>0&&high[1]>low[1],id);
+  assert(high[2]>low[2],id);assert.equal(low[3],cooldown);assert.equal(high[3],cooldown);
+ }
+});
+test('armor requirements are checked at purchase and a failed transaction does not spend coins',()=>{
+ for(const [level,set,price]of [[100,'riftguard-ordinary',13000],[110,'obsidian-ordinary',17000],[120,'eclipse-ordinary',22000]]){
+  for(const [l,coins]of [[level-1,55000],[level,price-1]]){
+   const g=adventurer(l);g.hero.coins=coins;assert(g.visitTree());
+   const rev=g.costumePreview(set).revision;
+   assert(!g.buyCostume(set,{confirmed:true,revision:rev}).ok);assert.equal(g.hero.coins,coins);assert.equal(g.inventory.items.length,0);
+  }
+ }
+});
+test('repeat Sovereign wins pay once with no duplicate chest',()=>{
+ const g=adventurer(120);const win=()=>{assert(g.enterBoss());for(const e of g.enemies){e.hp=0;e.state='dead';}assert(g.completeBoss());};
+ win();assert(g.claimChest());assert(g.leaveBoss('travel')!==false);
+ assert(!g.enterBoss());for(let tick=0;tick<310;tick++)g.step(1/60,{});
+ const after=g.hero.coins;win();assert.equal(g.hero.coins-after,450);
+ assert(!g.claimChest());assert.equal(g.hero.xp,0);assert.equal(g.bossProgress.records[8].wins,2);
 });

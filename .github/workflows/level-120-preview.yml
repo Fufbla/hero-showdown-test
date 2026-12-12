@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
         with:
@@ -18,6 +18,7 @@ jobs:
       - run: npm install --no-save --no-package-lock @napi-rs/canvas@0.1.100 playwright@1.56.1
       - run: node tools/build-royale-release.cjs
       - run: node tools/release-build/build-citadel-preview.cjs
+      - run: node tools/release-build/citadel-portable.cjs
       - run: node tools/release-build/check.cjs
       - run: node --test royale-v3-staging/starter-suit/tests/starter-suit.test.mjs
         if: ${{ !cancelled() }}
@@ -27,6 +28,11 @@ jobs:
         if: ${{ !cancelled() }}
       - run: npx playwright install --with-deps chromium
         if: ${{ !cancelled() }}
+      - name: Offline playable files
+        if: ${{ !cancelled() }}
+        run: |
+          python3 -m http.server 8175 --directory _preview/public >/tmp/demo-server.log 2>&1 &
+          node tools/release-build/citadel-preview-check.cjs
       - name: Isolated browser regressions
         if: ${{ !cancelled() }}
         env:
@@ -49,3 +55,12 @@ jobs:
             _site/royale/release-manifest.json
             _site/royale/gameplay/index.html
             _site/royale/local-coop/index.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Hero-Royale-120
+          compression-level: 1
+          path: _preview/public
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Hero-Royale-120-solo
+          path: _preview/Hero-Royale-120.html

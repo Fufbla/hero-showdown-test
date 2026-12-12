@@ -41,3 +41,16 @@ export function fight(level,smart=true,region=8,set=level===120?'eclipse-ordinar
  }
  return {level,region,smart,won:g.arenaScene?.cleared===true,hits,waves,patterns:[...patterns],seconds:+(frame*STEP).toFixed(2),hp:Math.round(g.hero.hp),bossHP:Math.round(boss.hp),roots:10-g.healthRoots};
 }
+
+ // Measure a single rank-20 activation. Keep the Warden in reach and remove crowd interference.
+export function singleCast(level,id){
+ const g=adventurer(level,{powers:[id,...['fireball','roots','steel','seismicSmash'].filter(p=>p!==id)].slice(0,4)});
+ g.started=true;
+ const e=g.enemies.find(e=>e.level===120&&!e.flying);
+ g.enemies=[e]; Object.assign(e,{x:625,y:600,spawnX:625,hp:e.maxHp,protection:0,stun:10});
+ Object.assign(g.hero,{x:574,y:600,grounded:true,face:1});
+ const stats=g.powers.stats(id);
+ const cast=g.powers.activate(id);
+ for(let i=0;i<390&&e.hp>0;i++)g.step(STEP,{});
+ return [cast,Math.round(e.maxHp-e.hp),Math.round(stats.damage),stats.cooldown,g.hero.hp];
+}
