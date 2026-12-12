@@ -129,3 +129,29 @@ test('repeat Sovereign wins pay once with no duplicate chest',()=>{
  const after=g.hero.coins;win();assert.equal(g.hero.coins-after,450);
  assert(!g.claimChest());assert.equal(g.hero.xp,0);assert.equal(g.bossProgress.records[8].wins,2);
 });
+
+test('Citadel sprites retain health and warning cues without floating level text',async()=>{
+ const {drawEclipseSprite,prepareEclipseSprites}=await import('../sprites.mjs?render-test');
+ const original=globalThis.Image;
+ try{
+  globalThis.Image=class {
+   set src(url){
+    const dims={hound:[1254,1254],watcher:[1290,1219],warden:[1254,1254],sovereign:[1289,1221]};
+    [this.naturalWidth,this.naturalHeight]=dims[new URL(url).pathname.split('/').pop().split('.')[0]];
+    this.onload();
+   }
+  };
+  assert(await prepareEclipseSprites());
+ }finally{if(original===undefined)delete globalThis.Image;else globalThis.Image=original;}
+ for(const [type,level] of [['riftHound',100],['voidEye',110],['eclipseWarden',120]]){
+  for(const state of ['patrol','warn','strike','recover','dead']){
+   const text=[],bars=[];
+   const c=new Proxy({globalAlpha:1,fillText:s=>text.push(s),strokeText:s=>text.push(s),fillRect:(...args)=>bars.push(args)},{get:(obj,k)=>obj[k]??(()=>{})});
+   const enemy={type,state,level,x:100,y:200,h:70,w:60,hp:50,maxHp:100,face:1};
+   assert(drawEclipseSprite(c,enemy,1));
+   assert.deepEqual(text,state==='warn'?['!','!']:[]);
+   assert.equal(bars.length,state==='dead'?0:2);
+   assert.equal(enemy.level,level);
+  }
+ }
+});
