@@ -9,16 +9,26 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - run: npm ci --prefix tools/release-build
       - run: npm install --no-save --no-package-lock @napi-rs/canvas@0.1.100 playwright@1.56.1
       - run: node tools/build-royale-release.cjs
+      - run: node tools/release-build/build-citadel-preview.cjs
       - run: node tools/release-build/check.cjs
+      - run: node --test royale-v3-staging/starter-suit/tests/starter-suit.test.mjs
+        if: ${{ !cancelled() }}
       - run: node --import ./test-only/four-powers/register.mjs --test test-only/four-powers/phase-eight/tests.test.mjs test-only/four-powers/tests.test.mjs test-only/four-powers/site-entry.test.mjs test-only/four-powers/visual.test.mjs
+        if: ${{ !cancelled() }}
+      - run: node --import ./test-only/four-powers/register.mjs --test --test-concurrency=1 test-only/four-powers/new-costumes/tests/*.test.mjs
+        if: ${{ !cancelled() }}
       - run: npx playwright install --with-deps chromium
+        if: ${{ !cancelled() }}
       - name: Isolated browser regressions
+        if: ${{ !cancelled() }}
         env:
           ROYALE_COOP_URL: http://127.0.0.1:8174/hero-showdown-test/royale/local-coop/
         run: |
@@ -28,3 +38,14 @@ jobs:
           node test-only/four-powers/phase-eight/browser.cjs
           node tools/release-build/phase-eight-browser.cjs
           node tools/release-build/local-coop-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: preview-test-evidence
+          path: |
+            docs/phase-eight
+            docs/local-coop-startup-20261113
+            _site/royale/release
+            _site/royale/release-manifest.json
+            _site/royale/gameplay/index.html
+            _site/royale/local-coop/index.html

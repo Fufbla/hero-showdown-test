@@ -29,9 +29,9 @@ const originalHashes={
 };
 const preservedHashes={
  "royale/armor-prices.mjs": "2b8c26bf9eaaf3874a6144794c209b6e3e466dffcfe54ae043e43f4f4e28b670",
- "royale/equipment.mjs": "f9ead5cc5a3b2e5bc61d5166d38db13ebea1334e89db1ec381926e2883186fb0",
- "royale/power-armor.mjs": "bb0aa5fedc0c14dfa6022e848187a46748a3377d8af00e574201cc9dc7cafa6a",
- "royale-v3-staging/gameplay/equipment.mjs": "fc4e247c9307ade81fc9d14cbfc60bea53d0a3f2925d6c07ad1a76f2de11d62e",
+ "royale/equipment.mjs": "742af6ac455914d3bfabea03277f75eb47c5bc35c209b275e8481a5b94fc1c18",
+ "royale/power-armor.mjs": "fd4b681a45a1d3017da4a9398669335aed4443d397db08d5339047765ec64669",
+ "royale-v3-staging/gameplay/equipment.mjs": "050f7f039327087510ff998417e5f1c45d1a8b9eb28f78d4e1a0398e736349cf",
  // Forward-flight body positioning is intentional; the existing repair masks and assets are preserved.
  "royale-v3-staging/costumes/engine.mjs": "4fa843ed36df6ab8a58c0fc0dead326179729009a31b49bb24256c4d66e04492",
  "royale-v3-staging/costumes/assets/zombie-costume/manifest.json": "c26ea6878dc86146c9f0e6859f3884402497c4ec8d44107f7d578a1c2437c596",

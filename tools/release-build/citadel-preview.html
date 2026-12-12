@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Hero Royale • Eclipse Citadel preview</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#09071b;color:white;font:16px system-ui,sans-serif}
+main{min-height:100svh;padding:6vh 7vw;display:grid;align-content:center;position:relative;isolation:isolate}
+main:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#06051bee,rgba(11,9,33,.76) 36%,transparent 83%),linear-gradient(0deg,#100820ad,transparent 45%),url("hero-showdown-test/royale/phase-eight/assets/citadel-backdrop.png") center 40%/cover;z-index:-1}
+strong,small{font-size:13px;font-weight:900;letter-spacing:.15em;text-transform:uppercase}strong{color:#9ff9ff}small{color:#ffda86}
+h1{font:italic 1000 clamp(64px,9vw,142px)/.83 system-ui;letter-spacing:-.075em;text-transform:uppercase;margin:25px 0 30px;text-shadow:0 4px #281759,0 8px 28px #0d0429}h1 span{color:#ffc450}
+section{border-left:3px solid #76e3fd;padding-left:20px;margin-bottom:26px;line-height:1.6}p{margin:3px 0}section b{color:#ffe49b;display:inline-block;min-width:56px}
+a,button{display:inline-block;text-decoration:none;cursor:pointer;font:900 17px/1 system-ui;transform:skew(-6deg);padding:18px 27px;border-radius:6px;color:#121027;background:#ffcb4a;box-shadow:0 4px 0 #b5631d;margin:0 14px 12px 0}a+a{background:#aef9ff;box-shadow:0 4px 0 #35a4be}a:hover,a:focus-visible{filter:brightness(1.2)}
+footer{color:#e1def7;font-size:14px;line-height:1.6;margin-top:9px}button{color:inherit;background:none;padding:0;border:none;transform:none;box-shadow:none;font:inherit;text-decoration:underline}button:focus-visible,a:focus-visible{outline:3px solid white;outline-offset:4px}
+@media(max-width:600px){main:before{background-position:60% center}main{padding-top:23vh;align-content:end;background:linear-gradient(transparent,#100823b3)}h1{font-size:17vw}section{font-size:14px;padding-left:12px}a{padding:16px}section b{min-width:48px}}
+</style></head>
+<body><main><strong>Hero Royale &nbsp; / &nbsp; Level 120 preview</strong><h1>Eclipse<br><span>Citadel</span></h1>
+<section><small>Choose a hero in My Heroes</small>
+<p><b>Lv 99</b> Ash • One win from level 100</p><p><b>Lv 110</b> Nova • Obsidian Ramparts</p><p><b>Lv 120</b> Sol • At the Sovereign’s portal</p></section>
+<nav><a href="hero-showdown-test/royale/gameplay/">Play solo →</a><a href="hero-showdown-test/royale/local-coop/">Local co-op</a></nav>
+<footer>Demo saves stay on this device. Co-op requires two controllers.<br>
+<button id="reset">Reset demo heroes</button><output id="status" aria-live="polite"></output></footer></main>
+<script>document.querySelector('#reset').onclick=()=>{if(confirm('Reset only the demo heroes on this device?')){for(const key of Object.keys(localStorage))if(key.startsWith('hr120-preview:'))localStorage.removeItem(key);document.querySelector('#status').textContent='Demo heroes restored.'}}</script></body></html>

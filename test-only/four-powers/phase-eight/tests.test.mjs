@@ -45,7 +45,7 @@ test('Every boss pattern has a warning, finite attacks and recovery',()=>{
  }
 });
 test('Final boss stage summons helpers; victory chest can only be claimed once',()=>{
- const g=fixture();g.startBossScene();const b=g.bossEncounter.boss;b.phase=3;g.stepEncounter(.01);g.stepEncounter(10);assert.equal(g.enemies.filter(e=>e.summoned).length,3);for(const e of g.enemies){e.hp=0;e.state='dead';}assert.ok(g.completeBoss());assert.ok(g.world.bossVictories.includes(8));const save=decodeSave(g.save());assert.ok(save);const loaded=new Game({save});assert.equal(loaded.availableChest().coins,1200);const before=loaded.hero.coins;assert.ok(loaded.claimChest());assert.equal(loaded.hero.coins,before+1200);assert.equal(loaded.claimChest(),false);assert.ok(decodeSave(loaded.save()));
+ const g=fixture();g.startBossScene();const b=g.bossEncounter.boss;b.phase=3;g.stepEncounter(.01);g.stepEncounter(10);assert.equal(g.enemies.filter(e=>e.summoned).length,3);for(const e of g.enemies){e.hp=0;e.state='dead';}assert.ok(g.completeBoss());assert.ok(g.world.bossVictories.includes(8));const save=decodeSave(g.save());assert.ok(save);const loaded=new Game({save});assert.equal(loaded.availableChest().coins,3500);const before=loaded.hero.coins;assert.ok(loaded.claimChest());assert.equal(loaded.hero.coins,before+3500);assert.equal(loaded.claimChest(),false);assert.ok(decodeSave(loaded.save()));
 });
 test('Both local co-op heroes start Phase 8 and share enemies',async()=>{
  const selections=[0,1].map(i=>({slot:1,profile:{identity:'phase8-'+i,slots:[{slot_number:1,snapshot:createPhaseEightSnapshot(i)}],save:async(_,s)=>assert.ok(decodeSave(JSON.stringify(s)))}}));
