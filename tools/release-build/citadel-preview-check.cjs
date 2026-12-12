@@ -14,6 +14,9 @@ const base='http://127.0.0.1:8175/';
   await context.setOffline(!mastery);
   await page.goto(mastery?base+'hero-showdown-test/royale/gameplay/':file);
   if(mastery){
+   // The hosted demo starts with the same intro dialog as the live game.
+   await page.locator('#intro-skip').click();
+   await page.locator('#royale-intro').waitFor({state:'detached'});
    const ranks=await page.evaluate(()=>Object.values(JSON.parse(localStorage.getItem('hr25-preview:healthia.royale.profiles.v2')).slots[2].snapshot.powers.levels));
    assert.deepEqual(ranks,Array(10).fill(25));
   }
