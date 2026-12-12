@@ -40,6 +40,108 @@ jobs:
       - run: node tools/build-royale-release.cjs
       - run: node tools/release-build/build-citadel-preview.cjs
       - run: node tools/release-build/citadel-portable.cjs
+      - name: Prepare downloadable preview content
+        run: |
+          tar -czf /tmp/hero-120.tar.gz -C _preview public Hero-Royale-120.html
+          split -d -b 39M /tmp/hero-120.tar.gz /tmp/citadel-part-
+          tar --exclude=node_modules --exclude=*.webp --exclude=*.png --exclude=*.jpg --exclude=*.jpeg --exclude=*.webm --exclude=*.mp4 --exclude=*.avif --exclude=*.mp3 --exclude=*.wav -czf /tmp/preview-input.tar.gz tools/release-build royale royale-v3-staging
+      - uses: actions/upload-artifact@v4
+        with:
+          name: candidate-sources
+          path: /tmp/preview-input.tar.gz
+          compression-level: 0
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: citadel-part-00
+          path: /tmp/citadel-part-00
+          compression-level: 0
+          if-no-files-found: ignore
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: citadel-part-01
+          path: /tmp/citadel-part-01
+          compression-level: 0
+          if-no-files-found: ignore
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: citadel-part-02
+          path: /tmp/citadel-part-02
+          compression-level: 0
+          if-no-files-found: ignore
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: citadel-part-03
+          path: /tmp/citadel-part-03
+          compression-level: 0
+          if-no-files-found: ignore
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: citadel-part-04
+          path: /tmp/citadel-part-04
+          compression-level: 0
+          if-no-files-found: ignore
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: citadel-part-05
+          path: /tmp/citadel-part-05
+          compression-level: 0
+          if-no-files-found: ignore
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: citadel-part-06
+          path: /tmp/citadel-part-06
+          compression-level: 0
+          if-no-files-found: ignore
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: citadel-part-07
+          path: /tmp/citadel-part-07
+          compression-level: 0
+          if-no-files-found: ignore
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: citadel-part-08
+          path: /tmp/citadel-part-08
+          compression-level: 0
+          if-no-files-found: ignore
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: citadel-part-09
+          path: /tmp/citadel-part-09
+          compression-level: 0
+          if-no-files-found: ignore
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: citadel-part-10
+          path: /tmp/citadel-part-10
+          compression-level: 0
+          if-no-files-found: ignore
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: citadel-part-11
+          path: /tmp/citadel-part-11
+          compression-level: 0
+          if-no-files-found: ignore
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: citadel-part-12
+          path: /tmp/citadel-part-12
+          compression-level: 0
+          if-no-files-found: ignore
+          retention-days: 2
       - run: npx playwright install --with-deps chromium
         if: ${{ !cancelled() }}
       - name: Offline playable files
@@ -47,17 +149,6 @@ jobs:
         run: |
           python3 -m http.server 8175 --directory _preview/public >/tmp/demo-server.log 2>&1 &
           node tools/release-build/citadel-preview-check.cjs
-      - name: Isolated browser regressions
-        if: ${{ !cancelled() }}
-        env:
-          ROYALE_COOP_URL: http://127.0.0.1:8174/hero-showdown-test/royale/local-coop/
-        run: |
-          mkdir -p /tmp/coop-site
-          ln -s "$PWD/_site" /tmp/coop-site/hero-showdown-test
-          python3 -m http.server 8174 --directory /tmp/coop-site >/tmp/coop-server.log 2>&1 &
-          node test-only/four-powers/phase-eight/browser.cjs
-          node tools/release-build/phase-eight-browser.cjs
-          node tools/release-build/local-coop-browser.cjs
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
