@@ -32,7 +32,7 @@
   },
   "files": {
     "cloud/backend-v3/index.ts": "0dbfe0caec35c892d6d7bec6fbace2b1ce0ddc16498206f4fd193ae706129709",
-    "power-policy.mjs": "83602ef42a65900102b5185fc8cbfadca6202663edba46c19fd1f0b3812eca0f",
+    "power-policy.mjs": "4fb2dde7eac5563448ce011ae0b857884d824c7d6ba836aaab071b30256d2177",
     "power-reset.mjs": "af6ed5423f71c4f95c438251681ac200e3ce57d8445b4848643afc9f3ef83fcb",
     "gameplay/economy-save-guard.mjs": "9067fe8d5582ec5b8b457049a72d9ceab899206d22b317f89193a492572b095b",
     "gameplay/economy.mjs": "6634032868c1646503a1460e0e94777395bd1d5e357d915dd1eb844ef1bf792a",

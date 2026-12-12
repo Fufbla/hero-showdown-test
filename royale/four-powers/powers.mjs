@@ -1,17 +1,19 @@
-import {retireMovementPower,ACTIVE_POWER_SLOTS} from '../../royale-v3-staging/power-policy.mjs';
+import {retireMovementPower,ACTIVE_POWER_SLOTS,POWER_CAP} from '../../royale-v3-staging/power-policy.mjs';
 import {offensiveDamage,citadelMastery} from '../../royale/combat-tuning.mjs';
 import {groundedForRoots,releaseInvalidRoots} from '../../royale/roots-armor.mjs';
 import { MERGE_POWERS } from '../../royale/legendary-data.mjs';
 import {ProjectilePool,clearProjectiles,compactProjectiles} from '../../royale/projectiles.mjs';
 // Phase 3 rules. Values not specified by the design are collected here for balancing.
-export const POWER_CAP = 20;
+export {POWER_CAP};
+const BASE_RANK=20;
+const masterySteps=rank=>Math.max(0,integer(rank,0,POWER_CAP)-BASE_RANK);
 export const ACTIVE_SLOTS = ACTIVE_POWER_SLOTS;
 export const FUTURE_MERGE_SLOT = Object.freeze({ index: ACTIVE_SLOTS, requiredPieces: 2, cooldownMultiplier: .5 });
 // Villain Merge adapter remains reserved; production has no merge entitlement.
 export function resolveAbilitySlots(data,merge=null) {
   const slots=Array.from({length:ACTIVE_SLOTS},(_,index)=>{const id=data.equipped[index];return {id:POWERS[id]?.passive?null:id,level:POWERS[id]?.passive?0:data.levels[id]||0,cooldownMultiplier:1};});
   if(merge?.completePieces===FUTURE_MERGE_SLOT.requiredPieces&&((POWER_IDS.includes(merge.ability)&&!POWERS[merge.ability].passive)||Object.hasOwn(MERGE_POWERS,merge.ability?.replace('merge:',''))))
-    slots.push({id:merge.ability,level:integer(merge.level,1,20),cooldownMultiplier:FUTURE_MERGE_SLOT.cooldownMultiplier});
+    slots.push({id:merge.ability,level:integer(merge.level,1,POWER_CAP),cooldownMultiplier:FUTURE_MERGE_SLOT.cooldownMultiplier});
   return slots;
 }
 export const POWER_IDS = ['strength','superKick','fireball','flight','steel','roots','speed','whirlwind','animalAllies','seismicSmash'];
@@ -23,8 +25,8 @@ export const POWERS = Object.freeze({
   steel: { name: 'Steel Body', icon: '⬡', cooldown: 15, after: true, summary: 'Reduce all incoming damage. Ignore knockback without slowing down.' },
   roots: { name: 'Ground Roots', icon: '♧', cooldown: 10, after: true, offensive: true, summary: 'Trap grounded foes. Squeeze once per second. Bosses are slowed.' },
   speed: { name: 'Speed', icon: '»', passive: true, summary: 'Permanent running and attack speed. No damage bonus or active slot.' },
-  animalAllies: { name:'Animal Allies',icon:'🐾',cooldown:6,offensive:true,summary:'Evolving allies strike the closest enemies within 260 units, then vanish. Wolf hits 1 → Hawk 2 → Bear 3 → Panther 5 → Spirit Stag 5. Each target takes the full listed damage. Works on ground or in air. Six-second cooldown.' },
-  seismicSmash: { name:'Seismic Smash',icon:'✊',cooldown:6,offensive:true,summary:'Slam both fists into the ground. Hit the nearest 1–5 enemies once, within a 1.5–4.5 m shockwave. Damage increases every level. Ground only; six-second cooldown.' },
+  animalAllies: { name:'Animal Allies',icon:'🐾',cooldown:6,offensive:true,summary:'Evolving allies strike the closest enemies within 260 units, then vanish. Wolf hits 1 → Hawk 2 → Bear 3 → Panther 5 → Spirit Stag 5 (6 at mastery). Each target takes the full listed damage. Works on ground or in air. Six-second cooldown.' },
+  seismicSmash: { name:'Seismic Smash',icon:'✊',cooldown:6,offensive:true,summary:'Slam both fists into the ground. Hit the nearest 1–6 enemies once, within a 1.5–4.5 m shockwave. Damage increases every level. Ground only; six-second cooldown.' },
   whirlwind: { name: 'Whirlwind', icon: '≋', cooldown: 12, after: true, offensive: true, summary: 'Lift regular foes. Damage once per second. Bosses stay grounded.' },
 });
 export const BALANCE = Object.freeze({ fireballSpeed: 520, fireballLife: 1.6, burstInterval: .12, controlRange: 260, combatGrace: 5, tree: { x: 290, y: 600 }, flightSpeed: 250 });
@@ -32,7 +34,7 @@ const clamp = (x,a,b) => Math.max(a,Math.min(b,x));
 const integer = (x,a,b) => clamp(Math.floor(Number(x)||0),a,b);
 export const tier = level => level >= 20 ? 5 : 1 + Math.floor(level / 5);
 const scale = (level,a,b) => a + (b-a)*(level-1)/19;
-const speedScale = (level,low,cap,bonus=0) => level ? scale(Math.min(POWER_CAP,level+bonus),low,cap) : 0;
+const speedScale = (level,low,cap,bonus=0) => level ? scale(Math.min(BASE_RANK,level+bonus),low,cap) : 0;
 function interpolate(level,anchors) {
   for(let i=1;i<anchors.length;i++) if(level<=anchors[i][0]) {
     const [a,x]=anchors[i-1],[b,y]=anchors[i];return x+(y-x)*(level-a)/(b-a);
@@ -43,7 +45,30 @@ function interpolate(level,anchors) {
 export function equipmentStats(raw={}) {
   return { strength: clamp(Number(raw.strength)||0,0,1000), damage: clamp(Number(raw.damage)||0,0,1000), attackSpeed: clamp(Number(raw.attackSpeed)||0,0,.5), defense:clamp(Number(raw.defense)||0,0,.25),moveSpeed:clamp(Number(raw.moveSpeed)||0,0,.6),fireball:clamp(Number(raw.fireball)||0,0,80),roots:clamp(Number(raw.roots)||0,0,15),whirlwind:clamp(Number(raw.whirlwind)||0,0,20) };
 }
-export function powerStats(id,level,{heroLevel=1,equipment={}}={}) {
+// Compute the original geared rank-20 cast once. Armor cannot grant a
+// purchased mastery milestone, even when effective rank exceeds 25.
+export function powerStats(id,level,options={}){
+  const extra=masterySteps(level);
+  const stats=baseStats(id,extra?BASE_RANK:level,options);
+  if(!extra)return stats;
+  stats.level+=extra;
+  if(stats.damage!==undefined)stats.damage*=1+.05*extra;
+  if(id==='flight')stats.duration+=extra;
+  if(id==='steel'){
+    stats.reduction=Math.min(.85,stats.reduction+.01*extra);
+    stats.duration+=.2*extra;
+  }
+  if(id==='speed'){
+    stats.runBonus+=.02*extra;
+    stats.attackBonus+=.01*extra;
+  }
+  if(BASE_RANK+extra===POWER_CAP){
+    if(stats.targets)stats.targets++;
+    if(id==='fireball')stats.pierce++;
+  }
+  return stats;
+}
+function baseStats(id,level,{heroLevel=1,equipment={}}={}) {
   const armorLevels=level>0 ? integer(({fireball:equipment.fireballLevels,steel:equipment.steelLevels,roots:equipment.rootsLevels,strength:equipment.strengthLevels,whirlwind:equipment.whirlwindLevels,superKick:equipment.superKickLevels,speed:equipment.speedLevels,flight:equipment.flightLevels})[id]||0,0,12) : 0;
   level=integer(level,1,20)+armorLevels;const n=tier(level),eq=equipmentStats(equipment),strength=10+2*(heroLevel-1)+eq.strength;
   const base={level,cooldown:POWERS[id]?.cooldown||0};
@@ -51,7 +76,7 @@ export function powerStats(id,level,{heroLevel=1,equipment={}}={}) {
   // Keep the burst powers' existing generic equipment bonus, applied once per
   // target; Whirlwind-specific equipment remains exclusive to Whirlwind.
   const burstDamage=()=>{
-    const reference=powerStats('whirlwind',level,{heroLevel});
+    const reference=baseStats('whirlwind',level,{heroLevel});
     return reference.damage*reference.duration+eq.damage;
   };
   switch(id) {
@@ -83,16 +108,16 @@ export function normalizePowers(raw,heroLevel,{strict=false,allowOverBudget=fals
   raw={...migrated,levels:{...migrated.levels,...Object.fromEntries(added.map(id=>[id,raw?.levels?.[id]??0]))},
     recovery:{...migrated.recovery,...Object.fromEntries(added.map(id=>[id,raw?.recovery?.[id]??0]))},
     equipped:Array.from({length:ACTIVE_SLOTS},(_,i)=>added.includes(raw?.equipped?.[i])?raw.equipped[i]:migrated.equipped[i])};
-  const levels=Object.fromEntries(POWER_IDS.map(id=>[id,integer(raw?.levels?.[id],0,20)]));
+  const levels=Object.fromEntries(POWER_IDS.map(id=>[id,integer(raw?.levels?.[id],0,POWER_CAP)]));
   const spent=Object.values(levels).reduce((a,b)=>a+b,0),earned=Math.max(0,heroLevel-1);
   // Never silently refund or redistribute an invalid ledger.
-  if((!allowOverBudget&&spent>earned) || (strict && (!raw || !raw.levels || POWER_IDS.some(id=>!Number.isInteger(raw.levels[id]??(['animalAllies','seismicSmash'].includes(id)?0:undefined))||(raw.levels[id]??0)<0||(raw.levels[id]??0)>20)))) return null;
+  if((!allowOverBudget&&spent>earned) || (strict && (!raw || !raw.levels || POWER_IDS.some(id=>!Number.isInteger(raw.levels[id]??(['animalAllies','seismicSmash'].includes(id)?0:undefined))||(raw.levels[id]??0)<0||(raw.levels[id]??0)>POWER_CAP)))) return null;
   const used=new Set(),equipped=Array.from({length:ACTIVE_SLOTS},(_,i)=>{
     const id=raw?.equipped?.[i];if(!POWER_IDS.includes(id)||POWERS[id].passive||!levels[id]||used.has(id))return null;used.add(id);return id;
   });
   return {movementPolicy:migrated.movementPolicy,resetRevision:migrated.resetRevision,levels,equipped,points:Math.max(0,earned-spent),recovery:Object.fromEntries(POWER_IDS.map(id=>[id,clamp(Number(raw?.recovery?.[id])||0,0,120)]))};
 }
-export function attackRate(level,equipment={}) {return 1+Math.min(.5,(level?powerStats('speed',level,{equipment}).attackBonus:0)+equipmentStats(equipment).attackSpeed);}
+export function attackRate(level,equipment={}) {return 1+Math.min(.5+.01*masterySteps(level),(level?powerStats('speed',level,{equipment}).attackBonus:0)+equipmentStats(equipment).attackSpeed);}
 export const isBoss = e => e?.boss === true || e?.legendary === true;
 const box = e => ({x:e.x-e.w/2,y:e.y-e.h,w:e.w,h:e.h});
 const EPS=1e-8;
@@ -130,8 +155,8 @@ export class PowerSystem {
     if(state.age-state.cancelTapAge<=.4+EPS){this.end('flight');return true;}
     state.cancelTapAge=state.age;return false;
   }
-  get speed(){return Math.min(.6,speedScale(this.data.levels.speed,.05,.6,this.game.equipment.speedLevels)+this.game.equipment.moveSpeed);}
-  get attackRate(){return 1+Math.min(.5,speedScale(this.data.levels.speed,.03,.5,this.game.equipment.speedLevels)+this.game.equipment.attackSpeed);}
+  get speed(){return .02*masterySteps(this.data.levels.speed)+Math.min(.6,speedScale(this.data.levels.speed,.05,.6,this.game.equipment.speedLevels)+this.game.equipment.moveSpeed);}
+  get attackRate(){return 1+.01*masterySteps(this.data.levels.speed)+Math.min(.5,speedScale(this.data.levels.speed,.03,.5,this.game.equipment.speedLevels)+this.game.equipment.attackSpeed);}
   ready(id){return this.game.disruptedPower!==id&&POWER_IDS.includes(id)&&!!this.data.levels[id]&&!POWERS[id]?.passive&&!this.active[id]&&(this.cooldowns[id]||0)<=EPS;}
   activateSlot(index){if(index===ACTIVE_SLOTS&&this.game.legendary?.active)return this.game.activateMerge();const slot=resolveAbilitySlots(this.data,this.mergeEntitlement)[index];return slot?.id?this.activate(slot.id,slot):false;}
   activate(id,slot=null) {

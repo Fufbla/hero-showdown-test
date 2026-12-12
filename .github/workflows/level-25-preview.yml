@@ -1,0 +1,67 @@
+name: Verify Hero Royale mastery preview
+on:
+  push:
+    branches: [codex/hero-royale-25-preview]
+    paths-ignore: ['docs/**']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --prefix tools/release-build
+      - run: npm install --no-save --no-package-lock @napi-rs/canvas@0.1.100 playwright@1.56.1
+      - run: node tools/build-royale-release.cjs
+      - run: node tools/release-build/check-citadel-migration.cjs
+      - run: node tools/release-build/check.cjs
+      - run: node --test royale-v3-staging/starter-suit/tests/starter-suit.test.mjs
+        if: ${{ !cancelled() }}
+      - run: node --import ./test-only/four-powers/register.mjs --test test-only/four-powers/phase-eight/tests.test.mjs test-only/four-powers/tests.test.mjs test-only/four-powers/site-entry.test.mjs test-only/four-powers/visual.test.mjs
+        if: ${{ !cancelled() }}
+      - run: node --import ./test-only/four-powers/register.mjs --test --test-concurrency=1 test-only/four-powers/new-costumes/tests/*.test.mjs
+        if: ${{ !cancelled() }}
+  play:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --prefix tools/release-build
+      - run: npm install --no-save --no-package-lock @napi-rs/canvas@0.1.100 playwright@1.56.1
+      - run: node tools/build-royale-release.cjs
+      - run: node tools/release-build/build-citadel-preview.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mastery-scripts
+          path: |
+            _preview/public/hero-showdown-test/royale/release
+            _preview/public/hero-showdown-test/royale/demo.js
+            _preview/public/hero-showdown-test/royale/gameplay/index.html
+            _preview/public/hero-showdown-test/royale/local-coop
+      - run: npx playwright install --with-deps chromium
+        if: ${{ !cancelled() }}
+      - name: Offline playable files
+        if: ${{ !cancelled() }}
+        run: |
+          python3 -m http.server 8175 --directory _preview/public >/tmp/demo-server.log 2>&1 &
+          node tools/release-build/citadel-preview-check.cjs
+      - name: Isolated browser regressions
+        if: ${{ !cancelled() }}
+        env:
+          ROYALE_COOP_URL: http://127.0.0.1:8174/hero-showdown-test/royale/local-coop/
+        run: |
+          mkdir -p /tmp/coop-site
+          ln -s "$PWD/_site" /tmp/coop-site/hero-showdown-test
+          python3 -m http.server 8174 --directory /tmp/coop-site >/tmp/coop-server.log 2>&1 &
+          node test-only/four-powers/phase-eight/browser.cjs
+          node tools/release-build/phase-eight-browser.cjs
+          node tools/release-build/local-coop-browser.cjs

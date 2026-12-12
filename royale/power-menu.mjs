@@ -1,4 +1,4 @@
-import { POWERS, POWER_IDS, powerStats, ACTIVE_SLOTS } from './powers.mjs';
+import { POWERS, POWER_CAP, POWER_IDS, powerStats, ACTIVE_SLOTS } from './powers.mjs';
 import { CONTROL_NAMES, CONTROL_KEY, normalizeControls } from './controls.mjs';
 import {hudEquipError} from './power-upgrades.mjs';
 import {skillResetPreview} from './skill-reset.mjs';
@@ -109,17 +109,17 @@ export class PowerMenu {
       label.append(select);chooser.append(label,upgrade);list.before(chooser);
     }
     const select=$('mobile-power-select');select.replaceChildren();
-    for(const id of POWER_IDS){const option=node('option',`${POWERS[id].name} · Lv ${g.powers.data.levels[id]}/20`);option.value=id;select.append(option);}
+    for(const id of POWER_IDS){const option=node('option',`${POWERS[id].name} · Lv ${g.powers.data.levels[id]}/${POWER_CAP}`);option.value=id;select.append(option);}
     select.value=this.selected;select.disabled=this.busy;
     const upgrade=$('mobile-power-upgrade'),level=g.powers.data.levels[this.selected];
-    upgrade.textContent=level===20?'Max level':'Upgrade +1';
+    upgrade.textContent=level===POWER_CAP?'Max level':'Upgrade +1';
     upgrade.setAttribute('aria-label',`Upgrade ${POWERS[this.selected].name} by one level`);
     upgrade.disabled=this.busy||!g.upgradePreview(this.selected,1).ok;
 
     for(const id of POWER_IDS){
       const def=POWERS[id],row=node('div',undefined,'power-row'),choice=node('button',undefined,'power-choice'),arrow=node('button','↑','power-upgrade');
       choice.type=arrow.type='button';choice.dataset.power=id;choice.setAttribute('aria-pressed',String(this.selected===id));
-      choice.append(node('b',def.icon),node('span',def.name),node('small',`Level ${g.powers.data.levels[id]} / 20${def.passive?' · PASSIVE':''}`));
+      choice.append(node('b',def.icon),node('span',def.name),node('small',`Level ${g.powers.data.levels[id]} / ${POWER_CAP}${g.powers.data.levels[id]===POWER_CAP?" ★":""}${def.passive?' · PASSIVE':''}`));
       choice.onclick=()=>{this.selected=id;this.renderList();this.detail();};
       arrow.dataset.upgrade=id;arrow.setAttribute('aria-label',`Upgrade ${def.name} by one level`);arrow.title='1 Power Point · reset available for 1,000 coins';
       arrow.disabled=this.busy||!g.upgradePreview(id,1).ok;
@@ -156,10 +156,10 @@ export class PowerMenu {
     const table=node('table'),head=node('tr');for(const label of ['Ability',`Level ${level}`])head.append(node('th',label));const thead=node('thead');thead.append(head);table.append(thead);
     const body=node('tbody'),stats=powerStats(id,Math.max(1,level),{heroLevel:g.hero.level,equipment:g.equipment});
     for(const [key,label] of Object.entries(labels)){if(!(key in stats))continue;const row=node('tr');row.append(node('th',label),node('td',level?format(key,stats[key]):'Not learned'));body.append(row);}table.append(body);preview.append(table);
-    const status=node('p',this.message|| (level===20?'Maximum level reached.':g.powers.data.points?'↑ spends one Power Point immediately. Skill resets cost 1,000 coins.':'Earn one Power Point with each hero level.'),'upgrade-status');status.id='upgrade-status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');panel.append(status);
+    const status=node('p',this.message|| (level===POWER_CAP?'★ Mastered · Maximum level reached.':g.powers.data.points?'↑ spends one Power Point immediately. Skill resets cost 1,000 coins.':'Earn one Power Point with each hero level.'),'upgrade-status');status.id='upgrade-status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');panel.append(status);
     if(level && stats.level>level)panel.append(node('p',`Learned level ${level} · Armor +${stats.level-level} · Effective level ${stats.level}`));
-    if(id==='fireball'&&level&&stats.pierce>=2)panel.append(node('p',stats.pierce>=3?'Piercing: first enemy 100% damage; second and third enemies 75% each.':'Piercing: first enemy 100% damage; second enemy 50%.'));
-    if(id==='speed')panel.append(node('p','Total attack speed, including equipment, is capped at +50%. No damage increase.'));
+    if(id==='fireball'&&level&&stats.pierce>=2)panel.append(node('p',stats.pierce===4?'First enemy takes full damage. Hits 2–4 deal 75% each.':stats.pierce>=3?'Piercing: first enemy 100% damage; second and third enemies 75% each.':'Piercing: first enemy 100% damage; second enemy 50%.'));
+    if(id==='speed')panel.append(node('p',`Attack speed with equipment is capped at +${50+Math.max(0,level-20)}%. No damage increase.`));
     if(def.after)panel.append(node('p','Cooldown begins when the ability finishes.'));
   }
   pollGamepad(enabled,pad){

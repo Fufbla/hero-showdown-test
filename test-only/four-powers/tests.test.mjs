@@ -36,14 +36,14 @@ test('Runtime serialization retains summon timing without replaying damage',()=>
 test('Reserved test profiles never fetch or touch live storage keys',async()=>{const map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>{assert.ok(k.startsWith(TEST_PREFIX));map.set(k,v);}};const a=new CloudProfile({storage});await assert.rejects(a.login('1234567890'));await a.login('0000000000');const snap=structuredClone(a.slots[0].snapshot);snap.powers.levels.animalAllies=1;await a.save(1,snap);const b=new CloudProfile({storage});b.identity=a.identity;await b.load();assert.equal(b.slots[0].snapshot.powers.levels.animalAllies,1);assert.equal(a.fetcher,undefined);});
 test('Local co-op: both heroes use new powers against shared enemies with independent cooldowns and saves',async()=>{const selections=[0,1].map(i=>({slot:1,profile:{identity:'test-'+i,slots:[{slot_number:1,snapshot:createTestSnapshot(i)}],save:async(_slot,snapshot)=>{assert.ok(decodeSave(JSON.stringify(snapshot)));}}}));const session=new LocalSession(selections);session.setPaused(false);const [a,b]=session.games;const targets=arrangeTargets(a),w=session.authority.bind(session.heroes[0]);w.enemies=targets;a.enemies=targets;b.enemies=targets;Object.assign(b.hero,{x:a.hero.x,y:a.hero.y,grounded:true});equip(a,'animalAllies',15);equip(b,'seismicSmash',20);for(let i=0;i<55;i++)session.step([{powers:[i===0,false,false]},{powers:[i===0,false,false]}]);assert.ok(a.powers.cooldowns.animalAllies>0);assert.ok(b.powers.cooldowns.seismicSmash>0);assert.equal(a.powers.cooldowns.seismicSmash,0);assert.equal(b.powers.cooldowns.animalAllies,0);assert.equal(a.powers.effects.length,0);assert.equal(a.enemies.filter(e=>e.hp<e.maxHp).length,5);assert.ok((await session.saveAll()).every(r=>r.ok));});
 test('Controller shoulder and trigger mapping activates all four standard slots',()=>{for(const name of ['power0','power1','power2','power3']){const pad={connected:true,axes:[0,0],buttons:Array.from({length:17},(_,i)=>({pressed:i===PAD[name]}))};assert.ok(samplePad(pad).edges.has(name));}});
-test('Tree upgrades spend exactly one point per level for all four powers and retain the 98-point cap',()=>{
- const g=fixture();g.powers.data=normalizePowers({levels:Object.fromEntries(POWER_IDS.map(id=>[id,0])),equipped:[null,null,null]},99);
+test('Tree upgrades spend exactly one point per level for all four powers and retain the 119-point cap',()=>{
+ const g=fixture();g.powers.data=normalizePowers({levels:Object.fromEntries(POWER_IDS.map(id=>[id,0])),equipped:[null,null,null]},120);g.hero.level=120;
  g.treeVisit=true;g.combatTimer=0;g.paused=true;
  for(const id of ['strength','superKick','animalAllies','seismicSmash']){
-  for(let level=1;level<=20;level++){const before=g.powers.data.points;assert.ok(g.upgradePower(id).ok);assert.equal(g.powers.data.levels[id],level);assert.equal(g.powers.data.points,before-1);}
+  for(let level=1;level<=25;level++){const before=g.powers.data.points;assert.ok(g.upgradePower(id).ok);assert.equal(g.powers.data.levels[id],level);assert.equal(g.powers.data.points,before-1);}
   assert.equal(g.upgradePower(id).ok,false);assert.ok(g.equipPower(0,id));
  }
- assert.equal(g.powers.data.points,18);assert.equal(g.powers.data.equipped.length,4);assert.equal(g.equipPower(3,'strength'),true);assert.equal(g.equipPower(4,'strength'),false);
+ assert.equal(g.powers.data.points,19);assert.equal(g.powers.data.equipped.length,4);assert.equal(g.equipPower(3,'strength'),true);assert.equal(g.equipPower(4,'strength'),false);
  assert.ok(decodeSave(g.save()));
 });
 test('A saved review-level reduction supports the normal durable upgrade transaction and reload',async()=>{

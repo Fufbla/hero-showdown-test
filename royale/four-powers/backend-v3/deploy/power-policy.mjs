@@ -4,14 +4,16 @@ export const MOVEMENT_POLICY_VERSION=1;
 export const ACTIVE_POWER_SLOTS=4;
 export const NEW_POWER_IDS=Object.freeze(['animalAllies','seismicSmash']);
 export const CURRENT_POWER_IDS=Object.freeze(['strength','superKick','fireball','flight','steel','roots','speed','whirlwind',...NEW_POWER_IDS]);
-const int=n=>Number.isInteger(n)&&n>=0&&n<=20;
+export const POWER_CAP=25;
+const int=n=>Number.isInteger(n)&&n>=0&&n<=POWER_CAP;
+const legacyRefund=n=>int(n)&&n<=20;
 export function retireMovementPower(raw,heroLevel,{allowOverBudget=false}={}){
  const earned=Math.max(0,Math.floor(Number(heroLevel)||1)-1);
  const prior=raw?.movementPolicy;
  const removed=raw?.levels?.agility??0;
  const resetRevision=raw?.resetRevision??0;
  if(!Number.isSafeInteger(resetRevision)||resetRevision<0)return null;
- if(!int(removed)||prior&&(prior.version!==1||!int(prior.refunded)))return null;
+ if(!legacyRefund(removed)||prior&&(prior.version!==1||!legacyRefund(prior.refunded)))return null;
  if(raw?.levels){
   const values=CURRENT_POWER_IDS.map(id=>raw.levels[id]??(NEW_POWER_IDS.includes(id)?0:undefined));
   if(values.some(n=>!int(n)))return null;

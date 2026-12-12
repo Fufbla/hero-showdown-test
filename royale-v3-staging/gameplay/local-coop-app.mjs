@@ -16,7 +16,7 @@ import {prepareStyleCMaterials} from '../../royale/style-c-materials.mjs';
 import {bindStyleCGame} from '../../royale/style-c-live.mjs';
 import {styleCDefault} from '../../royale/style-c-defaults.mjs';
 import {WORLD_REGIONS} from '../../royale/world.mjs';
-import {POWERS,ACTIVE_SLOTS} from '../../royale/powers.mjs';
+import {POWERS,POWER_CAP,ACTIVE_SLOTS} from '../../royale/powers.mjs';
 import {skillResetPreview,applySkillReset} from '../../royale/skill-reset.mjs';
 import {itemDefinition,ownedArmorOutfits,equipmentItemActive} from '../../royale/equipment.mjs';
 import {clothingRuntime} from '../../royale/cosmetics/runtime.mjs';
@@ -247,10 +247,10 @@ function renderPanel(i){
     if(current){const clear=button(`Clear Slot ${slot+1}`,()=>act(i,'equipPower',[slot,null]),!g.canSave());clear.dataset.menuKey=`clear-slot-${slot}`;slots.append(clear);}
    }
    for(const [id,def] of Object.entries(POWERS)){
-    const owned=g.powers.data.levels[id]>0,choice=button(`${def.icon} ${def.name} · Lv ${g.powers.data.levels[id]}/20${def.passive?' · Passive':''}`,()=>{
+    const owned=g.powers.data.levels[id]>0,choice=button(`${def.icon} ${def.name} · Lv ${g.powers.data.levels[id]}/${POWER_CAP}${g.powers.data.levels[id]===POWER_CAP?" ★":""}${def.passive?' · Passive':''}`,()=>{
      p.selectedPower=id;if(p.chooseSlot!==undefined){const slot=p.chooseSlot;delete p.chooseSlot;void act(i,'equipPower',[slot,id]);}else{renderPanel(i);focusMenu(i,'assign-slot-0');}
     },!owned||def.passive||!g.canSave());choice.dataset.menuKey=`power-choice-${id}`;choice.setAttribute('aria-pressed',String(p.selectedPower===id));
-    const upgrade=button('+1',()=>act(i,'upgradePower',[id,1]),!g.nearTree()||!g.canSave()||!g.powers.data.points||g.powers.data.levels[id]>=20);upgrade.setAttribute('aria-label',`Upgrade ${def.name}`);row('',choice,upgrade);
+    const upgrade=button('+1',()=>act(i,'upgradePower',[id,1]),!g.nearTree()||!g.canSave()||!g.powers.data.points||g.powers.data.levels[id]>=POWER_CAP);upgrade.setAttribute('aria-label',`Upgrade ${def.name}`);row('',choice,upgrade);
    }
    if(p.selectedPower||p.chooseSlot!==undefined)content.append(button('Cancel power selection',()=>{p.selectedPower=null;delete p.chooseSlot;renderPanel(i);}));
    const reset=skillResetPreview(g);

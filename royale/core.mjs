@@ -14,7 +14,7 @@ import { normalizeInventory, emptyInventory, itemDefinition } from './equipment.
 import {migrateArmorSnapshot} from './armor-migration.mjs';
 import { LEVEL_CAP, maximumHP, xpForLevel, PROGRESSION, RESPAWN } from './progression.mjs';
 export { xpForLevel } from './progression.mjs';
-import { PowerSystem, POWERS, ACTIVE_SLOTS, normalizePowers, equipmentStats, BALANCE, isBoss } from './powers.mjs';
+import { PowerSystem, POWER_CAP, POWERS, ACTIVE_SLOTS, normalizePowers, equipmentStats, BALANCE, isBoss } from './powers.mjs';
 import { DEFAULT_LOOK, sanitizeLook, sanitizeOutfit } from './appearance.mjs';
 import {normalizeCosmetics,emptyCosmetics} from './cosmetics/state.mjs';
 import {wearableCosmetics} from './cosmetics/eligibility.mjs';
@@ -119,7 +119,7 @@ export class Game {
   upgradePreview(id,count=1){
     if(!Object.hasOwn(POWERS,id))return {ok:false,error:'Unknown power.'};
     const levels=this.powers.data.levels,current=levels[id];
-    if(!Number.isInteger(count)||count<1||current+count>20)return {ok:false,error:'Choose 1–20 levels within the ability cap.'};
+    if(!Number.isInteger(count)||count<1||current+count>POWER_CAP)return {ok:false,error:`Choose 1–${POWER_CAP} levels within the ability cap.`};
     if(this.inCombat())return {ok:false,error:'Leave combat before spending Power Points.'};
     if(!this.nearTree())return {ok:false,error:'Visit the Tree of Eris from Pause or beside camp to upgrade.'};
     if(count>this.powers.data.points)return {ok:false,error:'Not enough Power Points. Earn one each hero level.'};
