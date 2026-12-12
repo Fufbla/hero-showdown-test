@@ -6,7 +6,7 @@ const read=file=>fs.readFileSync(file,'utf8');
 const assets={};
 for(const file of fs.readdirSync(src,{recursive:true})){
  if(!/\.(json|png|webp|jpg|jpeg|svg)$/i.test(file))continue;
- if(!(/\.json$/i.test(file)||/^(royale\/(assets\/(hero\/style-c-accurate\/(face|body|turnaround|hair\/reference-v3)|items|vfx|eris)|four-powers\/|phase-eight\/|welcome\/)|royale-v3-staging\/(kingjames\/(effects|outfits\/kingjames-original|transforms)|starter-suit\/|portals\/))/.test(file)))continue;
+ if(!(/\.json$/i.test(file)||/^(royale\/(assets\/(hero\/|items|vfx|eris)|four-powers\/|phase-eight\/|welcome\/)|royale-v3-staging\/(kingjames\/(effects|outfits\/kingjames-original|transforms)|starter-suit\/|portals\/))/.test(file)))continue;
  const mime=({'.svg':'image/svg+xml','.json':'application/json','.jpg':'image/jpeg'})[path.extname(file)]||'image/'+path.extname(file).slice(1);
  assets[file]='data:'+mime+';base64,'+fs.readFileSync(src+file).toString('base64');
 }

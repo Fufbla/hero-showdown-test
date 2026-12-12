@@ -14,7 +14,7 @@ const base='http://127.0.0.1:8175/';
   await page.goto(file);
   const cards=page.locator('#hero-slots .hero-slot');
   await cards.nth(2).waitFor({state:'visible'});
-  for(const [i,name] of ['Level 99','Level 110','Level 120'].entries())assert((await cards.nth(i).innerText()).includes(name));
+  for(const [i,name] of ['Level 99','Level 110','Level 120'].entries())assert((await cards.nth(i).textContent()).includes(name));
   await cards.nth(2).getByRole('button',{name:'Continue →'}).click();
   await page.locator('#xp-text').filter({hasText:'MAX LEVEL'}).waitFor({state:'attached'});
   await page.getByText('↑ Enter Portal',{exact:true}).click();
@@ -43,6 +43,6 @@ const base='http://127.0.0.1:8175/';
   assert.match(await page.locator('#hud-1').innerText(),/120/);
   assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);
   console.log('Mixed-level demo uses isolated profiles and both HUDs with no external connections.');
- }catch(e){console.error(errors.slice(0,6),outside.slice(0,4));const p=browser.contexts()[0].pages()[0];console.error((await p.locator('body').innerText()).slice(0,1300));await p.screenshot({path:dir+'/demo-error.png'});throw e;}
+ }catch(e){console.error(errors.slice(0,6),[...new Set(outside)].slice(0,25));const p=browser.contexts()[0].pages()[0];console.error((await p.locator('body').innerText()).slice(0,1300));await p.screenshot({path:dir+'/demo-error.png'});throw e;}
  finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -279,7 +279,8 @@ function installVfxProbe(){
    }
    await solo.getByRole('button',{name:'Armor Equipment',exact:true}).click();
    await solo.locator('#shop-category').selectOption('flight');
-   assert.equal(await solo.locator('#mobile-armor-select option').count(),9);
+   assert.equal(await solo.locator('#mobile-armor-select option').count(),12);
+   assert.deepEqual((await solo.locator('#mobile-armor-select option').allTextContents()).slice(-3),['Rift Wing · Lv 100','Obsidian Wing · Lv 110','Eclipse Wing · Lv 120']);
    await solo.locator('#mobile-armor-select').selectOption({label:'Swift Start · Lv 10'});
    assert.equal(await solo.locator('#shop-detail h3').innerText(),'Swift Start');
    await solo.locator('#review-purchase').click();await solo.locator('#cancel-purchase').click();

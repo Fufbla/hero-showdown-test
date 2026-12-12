@@ -27,6 +27,8 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
  for(const dir of ['royale','royale-v3-staging','assets'])fs.cpSync('_site/'+dir,site+'/'+dir,{recursive:true,force:true});
  fs.copyFileSync(__dirname+'/citadel-preview.html',root+'/index.html');
  const isolated=s=>s.replaceAll('healthia.royale.','hr120-preview:healthia.royale.').replace(/https:\/\/[a-z0-9]+\.supabase\.co/g,'https://preview.invalid');
+ const cfg=app+'/local-coop/config.json';
+ fs.writeFileSync(cfg,isolated(fs.readFileSync(cfg,'utf8')));
  for(const file of fs.readdirSync(app+'/release')){
   const p=app+'/release/'+file;
   if(file.endsWith('.mjs'))fs.writeFileSync(p,isolated(fs.readFileSync(p,'utf8')));
