@@ -108,3 +108,97 @@ test('two heroes retain independent mastery ranks and cooldowns',async()=>{
  await room.saveAll('mastery');
  assert.deepEqual(saves.map(s=>decodeSave(JSON.stringify(s)).powers.levels.steel),[25,20]);
 });
+
+import {EQUIPMENT} from '../equipment.mjs';
+import {guardPowerSave as backendGuard} from './backend-v3/deploy/power-policy.mjs';
+
+const foes=['riftHound','voidEye','eclipseWarden','sovereign',...LEGENDARY_IDS];
+for(const id of POWER_IDS)for(const n of ranks)test(id+' '+n+' contacts and defense against all twelve opponents',()=>{
+ for(const foe of foes){
+  const g=fixture(id,n),p=g.powers,s=p.stats(id),h=g.hero;
+  const surface=g.surfaces.find(x=>x.y===600);
+  const e=foe==='sovereign'?makeBoss(8,surface):LEGENDARY_IDS.includes(foe)?makeLegendary(foe,surface):g.enemies.filter(x=>x.type===foe).at(-1);
+  // Stationary contacts in reach. Keep HP, defense, flight and grounding rules.
+  Object.assign(e,{surface,x:1045,y:e.flying?580:600,state:'idle',protection:0});
+  g.enemies=[e];
+  const before=e.hp, incoming=e.boss?e.damage:g.monsterDamage(e);
+  assert(incoming>0,foe);
+  if(id==='speed'){
+   near(p.speed,.6+.02*(n-20));
+   near(p.attackRate,1.5+.01*(n-20));
+   assert.equal(p.activate(id),false);
+   assert.equal(e.hp,before);continue;
+  }
+  if(id==='flight'){
+   h.grounded=false;h.jumps=2;assert(p.startFlight());
+   g.random=()=>.75;assert.equal(p.incoming(incoming,e),null);
+   g.random=()=>.25;
+   if(e.boss)near(p.incoming(incoming,e),incoming*(1-g.equipment.defense));
+   else assert.equal(p.incoming(incoming,e),null);
+   p.step(s.duration);assert.equal(p.cooldowns[id],10);continue;
+  }
+  assert(p.activate(id));
+  if(id==='steel'){
+   near(p.incoming(incoming,e),incoming*(1-s.reduction)*(1-g.equipment.defense));
+   p.step(s.duration);assert.equal(p.cooldowns[id],15);continue;
+  }
+  // Drive attack and projectile handlers without advancing the target AI.
+  const steps=id==='roots'||id==='whirlwind'?360:id==='superKick'?6:60;
+  for(let i=0;i<steps;i++){
+   if(h.attack){p.melee(h.attack,[e]);h.attack=null;}
+   p.step(STEP);
+  }
+  const count=id==='roots'&&e.flying?0:s.projectiles??s.kicks??s.duration??1;
+  near(before-e.hp,Math.min(before,damageToEnemy(s.damage*count,120,e)));
+  const startsAfter=['superKick','roots','whirlwind'].includes(id);
+  near(p.cooldowns[id],s.cooldown-(startsAfter?0:steps*STEP));
+ }
+});
+
+function learn(g,id,n){
+ g.powers.data=normalizePowers({levels:Object.fromEntries(POWER_IDS.map(k=>[k,k===id?n:0])),equipped:[id,null,null,null]},120);
+}
+test('27 Citadel sets retain their bonuses across six ranks and reloads',()=>{
+ const sets=Object.values(EQUIPMENT).filter(d=>d.level>=100&&d.shop&&d.part==='chest');
+ assert.equal(sets.length,27);
+ for(const d of sets){
+  const g=adventurer(120,{set:d.setId});
+  for(const id of POWER_IDS)for(const n of ranks){
+   learn(g,id,n);
+   const expected=powerStats(id,20,{heroLevel:120,equipment:g.equipment});
+   const actual=g.powers.stats(id);
+   assert.equal(actual.level,n+(d[id+'Levels']||0));
+   if(actual.damage)near(actual.damage,expected.damage*(1+(n-20)*.05));
+   if(actual.targets)assert.equal(actual.targets,n===25?6:5);
+   if(actual.pierce)assert.equal(actual.pierce,n===25?4:3);
+   const snapshot=backendGuard(null,validateSnapshot(g.save()));
+   const loaded=new Game({save:snapshot});
+   assert.deepEqual(loaded.powers.stats(id),actual);
+   assert.equal(loaded.powers.data.points,119-n);
+   assert.deepEqual(loaded.inventory,g.inventory);assert.equal(loaded.hero.coins,g.hero.coins);
+  }
+ }
+});
+test('all-mastery profiles are rejected by normal saves and backend policy',()=>{
+ const raw=JSON.parse(saved);for(const id of POWER_IDS)raw.powers.levels[id]=25;
+ assert.equal(decodeSave(JSON.stringify(raw)),null);
+ assert.throws(()=>validateSnapshot(raw));assert.throws(()=>backendGuard(null,raw));
+});
+test('local co-op persists separate builds and equipment at every mastery rank',async()=>{
+ for(const id of POWER_IDS)for(const n of ranks){
+  const writes=[];
+  const rows=[n,45-n].map((rank,i)=>{
+   const g=adventurer(120,{set:i?'obsidian-ordinary':'eclipse-ordinary',x:5840});learn(g,id,rank);
+   return {slot:1,profile:{identity:'test-'+i,slots:[{slot_number:1,snapshot:captureProgress(g)}],async save(slot,s){writes[i]=s;}}};
+  });
+  const room=new LocalSession(rows);room.setPaused(false);room.step([{},{}]);
+  await room.saveAll('mastery');
+  for(const i of [0,1]){
+   const before=rows[i].profile.slots[0].snapshot;
+   const after=backendGuard(before,writes[i]);
+   assert.deepEqual(after.powers.levels,before.powers.levels);
+   assert.deepEqual(after.inventory,before.inventory);
+   assert.equal(after.powers.points,119-(i?45-n:n));
+  }
+ }
+});
