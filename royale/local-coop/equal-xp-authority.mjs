@@ -1,3 +1,4 @@
+import {LEVEL_CAP} from '../progression.mjs';
 import {Authority} from './authority.mjs';
 import {Game} from '../core.mjs';
 import {TYPES} from '../world.mjs';
@@ -9,7 +10,7 @@ export class EqualXPAuthority extends Authority {
   reward(attacker,enemy){
     if(enemy.rewarded||enemy.hp>0||enemy.state!=='dead')return;enemy.rewarded=true;
     const room=this.state.rooms.get(attacker.room),players=this.contributors(room,attacker.zone),offset=(room.xpTurn||0)%Math.max(1,players.length);
-    const info=TYPES[enemy.type];
+    const info=enemy.citadel||TYPES[enemy.type];
     this.pool=enemy.summoned?0:info?.xp;let newDrops=[];
     try{
       players.forEach((h,i)=>{
@@ -33,9 +34,10 @@ export class EqualXPAuthority extends Authority {
   }
   sharedXP(game,count,index,reward){
     if(count<2||!Number.isFinite(this.pool))return super.sharedXP(game,count,index,reward);
+    const capped=game.hero.level===LEVEL_CAP;
     const gain=game.gainXP,emit=game.emit,share=Math.floor(this.pool/count)+(index<this.pool%count?1:0);
     game.gainXP=()=>gain.call(game,share);
-    game.emit=(type,data)=>emit.call(game,type,['reward','boss-victory'].includes(type)?{...data,xp:game.hero.level===99?0:share}:data);
+    game.emit=(type,data)=>emit.call(game,type,['reward','boss-victory'].includes(type)?{...data,xp:capped?0:share}:data);
     try{return reward();}finally{game.gainXP=gain;game.emit=emit;}
   }
   completeWorld(room,world){

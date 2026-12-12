@@ -1,3 +1,4 @@
+import {LEVEL_CAP} from '../levels.mjs';
 import {regularMonsterDamage} from '../../royale/combat-tuning.mjs';
 import {travelMethods} from './travel.mjs?v=phase-portals-1';
 import {monsterCoins} from './economy.mjs';
@@ -34,8 +35,8 @@ export const journeyMethods={
   clock(){return worldClock(this.world.clockReference,this.now(),this.regionId);},
   refreshEquipment(){
     this._outfitInventory = null;
-    const earned=equipmentBonuses(this.inventory,this.hero?.level||99),base=this.baseEquipment;
-    const active=matchingMerge(this.inventory,this.hero?.level||99);if(this.legendary.active!==active)this.cancelMergeEffects();this.legendary.active=active;if(this.powers)this.powers.mergeEntitlement=mergeEntitlement(active);
+    const earned=equipmentBonuses(this.inventory,this.hero?.level||LEVEL_CAP),base=this.baseEquipment;
+    const active=matchingMerge(this.inventory,this.hero?.level||LEVEL_CAP);if(this.legendary.active!==active)this.cancelMergeEffects();this.legendary.active=active;if(this.powers)this.powers.mergeEntitlement=mergeEntitlement(active);
     const previousSuperKickBonus=this.equipment?.superKickLevels||0;
     const previousWhirlwindBonus=this.equipment?.whirlwindLevels||0;
     const previousStrengthBonus=this.equipment?.strengthLevels||0;
@@ -107,18 +108,18 @@ export const journeyMethods={
     this.retireItem(uid);this.recordEconomy('reward');this.inventory.items.splice(index,1,this.inventory.pending.shift());this.refreshEquipment();return true;
   },
   gainXP(amount){
-    const h=this.hero;if(!Number.isFinite(amount)||amount<=0||h.level>=99)return;
+    const h=this.hero;if(!Number.isFinite(amount)||amount<=0||h.level>=LEVEL_CAP)return;
     h.xp+=Math.floor(amount);
-    while(h.level<99&&h.xp>=xpForLevel(h.level)){
+    while(h.level<LEVEL_CAP&&h.xp>=xpForLevel(h.level)){
       h.xp-=xpForLevel(h.level);h.level++;h.maxHp=maximumHP(h.level);h.hp=h.maxHp;this.powers.data.points++;this.emit('level',{level:h.level});
     }
-    if(h.level===99)h.xp=0;
+    if(h.level===LEVEL_CAP)h.xp=0;
   },
   reward(e){
     if(e.rewarded||!Number.isFinite(e.hp)||e.hp>0||e.state!=='dead')return;e.rewarded=true;
-    const h=this.hero,info=TYPES[e.type];if(!info)return;
+    const h=this.hero,info=e.citadel||TYPES[e.type];if(!info)return;
     this.kills++;this.species.add(e.type);this.world.kills[e.type]=(this.world.kills[e.type]||0)+1;
-    const summoned=e.summoned===true,xp=summoned?0:monsterXP(info.xp,h.level,e.level||info.level),regular=!isBoss(e),coins=regular&&!summoned?monsterCoins(e.level??info.level):0;
+    const summoned=e.summoned===true,xp=summoned||h.level===LEVEL_CAP?0:monsterXP(info.xp,h.level,e.level||info.level),regular=!isBoss(e),coins=regular&&!summoned?monsterCoins(e.level??info.level):0;
     h.coins=Math.min(999999,h.coins+coins);this.gainXP(xp);
     const root=false,item=null; // Regular monsters award coins and unchanged XP only.
     this.emit('reward',{x:e.x,y:e.y-24,xp,coins,root,item:!!item,enemy:info.name});
@@ -147,5 +148,5 @@ export const journeyMethods={
   respawnDelay(e){return RESPAWN[TYPES[e.type]?.rank]||RESPAWN.common;},
   ...travelMethods,
   // Lighting is universal; retain the established region 3–7 night difficulty.
-  monsterDamage(e){if(e.legendaryHelper)return e.damage;if(isBoss(e))return e.damage??TYPES[e.type]?.damage??0;return regularMonsterDamage(TYPES[e.type].damage,this.regionId,this.clock().night);},
+  monsterDamage(e){if(e.legendaryHelper)return e.damage;if(isBoss(e))return e.damage??TYPES[e.type]?.damage??0;return regularMonsterDamage((e.citadel||TYPES[e.type]).damage,this.regionId,this.clock().night);},
 };

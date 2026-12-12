@@ -1,3 +1,4 @@
+import {LEVEL_CAP} from '../levels.mjs';
 import {LOOT} from '../../royale/progression.mjs';
 import { ARENA, BOSSES, BOSS_MOVEMENT, attackFor, bossPhase } from '../../royale/boss-data.mjs';
 import { bossVictory, monsterXP } from '../../royale/progression.mjs';
@@ -101,7 +102,7 @@ export const bossMethods={
     // First-defeat coins live only in the individually claimable chest.
     // Preserve the existing 10-coin repeat-victory reward.
     reward.coins=reward.first?0:reward.coins;
-    this.hero.coins=Math.min(999999,this.hero.coins+reward.coins);const xp=this.hero.level<99?monsterXP(BOSSES[fight.region].xp,this.hero.level,BOSSES[fight.region].level):0;this.gainXP(xp);
+    this.hero.coins=Math.min(999999,this.hero.coins+reward.coins);const xp=this.hero.level<LEVEL_CAP?monsterXP(BOSSES[fight.region].xp,this.hero.level,BOSSES[fight.region].level):0;this.gainXP(xp);
     this.bossEncounter=null;this.arenaScene.cleared=true;this.powers.cancelEffects();this.cancelMergeEffects();this.legendaryHazards=[];this.disruptedPower=null;this.pendingLegendaryVictory=null;this.clearEnemyShots();this.hero.attack=null;this.hero.attackBuffer=null;this.combatTimer=0;
     this.emit('boss-victory',{...reward,xp,name:BOSSES[fight.region].name,region:fight.region});return true;
   },

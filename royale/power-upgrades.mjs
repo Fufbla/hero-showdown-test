@@ -1,3 +1,4 @@
+import {LEVEL_CAP} from './progression.mjs';
 import {decodeSave} from './core.mjs';
 import {POWERS, POWER_IDS, POWER_CAP, ACTIVE_SLOTS} from './powers.mjs';
 import {skillResetPreview,applySkillReset} from './skill-reset.mjs';
@@ -33,7 +34,7 @@ export function powerUpgradeSnapshot(game,previous,id){
   if(!saved)return fail('The saved hero is unavailable. No Power Point was spent.');
   const levels=game.powers.data.levels,spent=POWER_IDS.reduce((n,k)=>n+levels[k],0);
   if(!POWER_IDS.every(k=>Number.isInteger(levels[k])&&levels[k]>=0&&levels[k]<=POWER_CAP&&levels[k]===saved.powers.levels[k])||
-    !Number.isInteger(game.hero.level)||game.hero.level<saved.level||game.hero.level>99||
+    !Number.isInteger(game.hero.level)||game.hero.level<saved.level||game.hero.level>LEVEL_CAP||
     game.powers.data.points!==game.hero.level-1-spent)
     return fail('Power progression changed. Reload the latest hero before upgrading.');
   const next=decodeSave(game.save());

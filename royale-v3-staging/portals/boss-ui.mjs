@@ -12,7 +12,7 @@ const node=(tag,text,className='')=>{const n=document.createElement(tag);n.textC
 export function updateBossHud(game,visible){
   const scene=game.arenaScene,bar=$('boss-hud');bar.hidden=!scene||!visible||!!(scene.legendary&&scene.cleared);if(!scene)return;
   const b=scene.boss,def=scene.legendary?LEGENDARY[scene.legendary]:BOSSES[scene.region];
-  $('boss-name').textContent=def.name;
+  $('boss-name').textContent=def.name+' · Lv '+b.level;
   bar.dataset.phase=b.phase;
   $('boss-health-fill').style.width=`${100*b.hp/b.maxHp}%`;
   $('boss-health').setAttribute('aria-valuenow',String(Math.ceil(b.hp)));

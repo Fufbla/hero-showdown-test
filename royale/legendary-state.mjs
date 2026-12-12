@@ -17,7 +17,7 @@ export function normalizeLegendary(raw,inventory,level,{legacy=false}={}){
  if(!Number.isSafeInteger(raw.revision)||raw.revision<0||raw.configuration!==configuration||!raw.defeated||typeof raw.defeated!=='object'||Array.isArray(raw.defeated)||Object.keys(raw.defeated).some(id=>!LEGENDARY_IDS.includes(id)))return null;
  const ids=new Set(),defeated={};
  for(const [id,r] of Object.entries(raw.defeated)){
-  if(level!==99||!r||typeof r.claimed!=='boolean'||!Array.isArray(r.pieces)||r.pieces.length!==requiredParts.length)return null;
+  if(level<99||!r||typeof r.claimed!=='boolean'||!Array.isArray(r.pieces)||r.pieces.length!==requiredParts.length)return null;
   const pieces=[];
   for(const [n,part] of requiredParts.entries()){
    const p=r.pieces[n];if(!p||p.catalogId!==`merge-${id}-${part}`||!/^drop-\d+$/.test(p.uid)||ids.has(p.uid)||!Number.isSafeInteger(Number(p.uid.slice(5)))||Number(p.uid.slice(5))>=inventory.nextId||!['unclaimed','owned','discarded'].includes(p.state))return null;
@@ -49,7 +49,7 @@ export function legendaryDominates(next,old){
 }
 export function normalizeLegendaryArena(raw,legendary,level){
  if(!raw?.legendary)return undefined;
- if(level!==99||!LEGENDARY_IDS.includes(raw.legendary)||!['restart','cleared'].includes(raw.mode))return false;
+ if(level<99||!LEGENDARY_IDS.includes(raw.legendary)||!['restart','cleared'].includes(raw.mode))return false;
  const defeated=!!legendary.defeated[raw.legendary];if(raw.mode==='cleared'&&!defeated)return false;
  return {legendary:raw.legendary,mode:defeated?'cleared':'restart'};
 }

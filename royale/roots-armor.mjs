@@ -5,6 +5,9 @@ const designs = [
   ['seed','Seedguard'], ['reed','Reed Strider'], ['briar','Briarhook'],
   ['oak','Oakheart'], ['lattice','Vineweaver'], ['mangrove','Mangrove Anchor'],
   ['canopy','Canopy Warden'], ['heartwood','Heartwood Paladin'], ['worldroot','Worldroot Sovereign'],
+  ['rift', 'Rift Briar'],
+  ['obsidian', 'Obsidian Briar'],
+  ['eclipse', 'Eclipse Briar'],
 ];
 
 export const ROOTS_SUITS = Object.freeze(designs.map(([art,name],i)=>{

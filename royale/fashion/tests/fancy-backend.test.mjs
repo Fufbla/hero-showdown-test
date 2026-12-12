@@ -63,18 +63,18 @@ function backend(initial){
  return {row,other,request,writes:()=>writes};
 }
 
-test('Cloud package changes only approved costume policies and Phase 8 reward validation from version 19',()=>{
+test('Cloud package changes only progression, reset and economy policies from version 21',()=>{
  const manifest=JSON.parse(fs.readFileSync('royale/four-powers/backend-v3/package.json','utf8'));
  assert.equal(manifest.projectId,'adakwbhxiuatjvphutgo');assert.equal(manifest.functionName,'royale-v3-staging');
- assert.equal(manifest.baselineVersion,19);assert.equal(manifest.verifyJWT,false);assert.equal(manifest.databaseMigration,false);assert.equal(manifest.accountWrites,false);
- assert.deepEqual([...manifest.changedFiles].sort(),['fashion/definitions.mjs','fashion/extend-policy.mjs','gameplay/economy-save-guard.mjs']);
- assert.equal(Object.keys(manifest.files).length,14);assert.deepEqual(Object.keys(manifest.files).sort(),Object.keys(manifest.baselineFiles).sort());
+ assert.equal(manifest.baselineVersion,21);assert.equal(manifest.verifyJWT,false);assert.equal(manifest.databaseMigration,false);assert.equal(manifest.accountWrites,false);
+ assert.deepEqual([...manifest.changedFiles].sort(),['gameplay/economy-save-guard.mjs','gameplay/economy.mjs','levels.mjs','power-policy.mjs','power-reset.mjs']);
+ assert.equal(Object.keys(manifest.files).length,15);assert.deepEqual(Object.keys(manifest.files).sort(),[...Object.keys(manifest.baselineFiles),'levels.mjs'].sort());
  for(const [name,digest]of Object.entries(manifest.files)){
   const source=fs.readFileSync(deploy+name);assert.equal(hash(source),digest,name);
   assert.equal(digest!==manifest.baselineFiles[name],manifest.changedFiles.includes(name),name);
   assert.doesNotMatch(source.toString(),/puppyCoinGrant|applyPuppyTestCoins|royale-four-powers-0000000000-v1:/,name);
  }
- for(const name of manifest.changedFiles)assert.deepEqual(fs.readFileSync(deploy+name),fs.readFileSync((name==='gameplay/economy-save-guard.mjs'?'royale-v3-staging/':'royale/')+name),name);
+ for(const name of manifest.changedFiles)assert.deepEqual(fs.readFileSync(deploy+name),fs.readFileSync('royale-v3-staging/'+name),name);
 });
 
 test('Actual cloud handler saves a 700-coin Fancy Costume purchase, equip and reload for both presentations',async()=>{
@@ -177,5 +177,5 @@ test('Fancy Costume saves retain authentication, origin, revision and paid-owner
 });
 
 test('actual account-save handler accepts Phase 8 victory and claim, rejects reopening and preserves other slots',async()=>{
- const g=new Game();g.hero.level=99;g.loadRegion(8);const before=migratePowerSnapshot(snapshot(g)),service=backend(before),other=clone(service.other);assert(g.enterBoss());for(const e of g.enemies){e.hp=0;e.state='dead';}assert(g.completeBoss());const victory=await service.request({action:'save',slot:1,revision:7,snapshot:snapshot(g)});assert.equal(victory.status,200,JSON.stringify(await victory.json()));assert(g.claimChest());const claimed=snapshot(g);assert.equal(claimed.coins,1200);const claim=await service.request({action:'save',slot:1,revision:8,snapshot:claimed});assert.equal(claim.status,200,JSON.stringify(await claim.json()));const bad=clone(claimed);bad.bossProgress.records[8].chest.state='available';const reopen=await service.request({action:'save',slot:1,revision:9,snapshot:bad});assert.equal(reopen.status,409);assert.equal(service.writes(),2);assert.deepEqual(service.other,other);assert(decodeSave(JSON.stringify(service.row.snapshot)));
+ const g=new Game();g.hero.level=99;g.loadRegion(8);const before=migratePowerSnapshot(snapshot(g)),service=backend(before),other=clone(service.other);assert(g.enterBoss());for(const e of g.enemies){e.hp=0;e.state='dead';}assert(g.completeBoss());const victory=await service.request({action:'save',slot:1,revision:7,snapshot:snapshot(g)});assert.equal(victory.status,200,JSON.stringify(await victory.json()));assert(g.claimChest());const claimed=snapshot(g);assert.equal(claimed.coins,3500);const claim=await service.request({action:'save',slot:1,revision:8,snapshot:claimed});assert.equal(claim.status,200,JSON.stringify(await claim.json()));const bad=clone(claimed);bad.bossProgress.records[8].chest.state='available';const reopen=await service.request({action:'save',slot:1,revision:9,snapshot:bad});assert.equal(reopen.status,409);assert.equal(service.writes(),2);assert.deepEqual(service.other,other);assert(decodeSave(JSON.stringify(service.row.snapshot)));
 });

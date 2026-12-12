@@ -1,4 +1,5 @@
 // Shared production and staging policy. The point ledger is derived, never additively credited.
+import {LEVEL_CAP,xpForLevel,maximumHP} from './levels.mjs';
 export const MOVEMENT_POLICY_VERSION=1;
 export const ACTIVE_POWER_SLOTS=4;
 export const NEW_POWER_IDS=Object.freeze(['animalAllies','seismicSmash']);
@@ -32,6 +33,9 @@ export function migratePowerSnapshot(snapshot,options){
  return {...snapshot,powers};
 }
 export function guardPowerSave(previous,incoming){
+ const {level,xp,world}=incoming||{};
+ if(!Number.isInteger(level)||level<1||level>LEVEL_CAP||!Number.isSafeInteger(xp)||xp<0||xp>=(level===LEVEL_CAP?1:xpForLevel(level)))throw Error('Invalid level or XP.');
+ if(world?.location?.hp>maximumHP(level))throw Error('Invalid hero health.');
  const before=previous?migratePowerSnapshot(previous):null;
  const next=migratePowerSnapshot(incoming);
  if(before){

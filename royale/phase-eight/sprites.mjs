@@ -49,7 +49,12 @@ export function drawEclipseSprite(c,e,t,alpha=1){
  // Fixed feet anchors preserve actual height in the authored crouch/fall poses.
  c.drawImage(entry.image,sx,sy,sw,sh,-p.anchor,-(p.feet[row]-sy),sw,sh);c.restore();
  if((e.flash>0||e.stagger>0)&&e.state!=='dead'){c.save();c.strokeStyle='#e7ffff';c.lineWidth=2;for(let i=0;i<5;i++){const angle=i*Math.PI*.4+t*3;c.beginPath();const r=e.w*.35;c.moveTo(Math.cos(angle)*r,-e.h*.55+Math.sin(angle)*r);c.lineTo(Math.cos(angle)*(r+7),-e.h*.55+Math.sin(angle)*(r+7));c.stroke();}c.restore();}
- if(['warn','windup'].includes(e.state)){c.font='bold 24px sans-serif';c.textAlign='center';c.strokeStyle='#121126';c.lineWidth=4;c.strokeText('!',0,-e.h-20);c.fillStyle='#ffe4a6';c.fillText('!',0,-e.h-20);}
+ if(!boss&&!e.summoned&&e.state!=='dead'&&e.level){
+  c.save();c.font='bold 13px system-ui';c.textAlign='center';c.lineJoin='round';
+  const y=-e.h-19,label='Lv '+e.level;
+  c.strokeStyle='#120f28';c.lineWidth=4;c.strokeText(label,0,y);c.fillStyle='#fff3cc';c.fillText(label,0,y);c.restore();
+ }
+ if(['warn','windup'].includes(e.state)){c.font='bold 24px sans-serif';c.textAlign='center';c.strokeStyle='#121126';c.lineWidth=4;c.strokeText('!',0,-e.h-(boss||e.summoned?20:39));c.fillStyle='#ffe4a6';c.fillText('!',0,-e.h-(boss||e.summoned?20:39));}
  if(!boss&&e.state!=='dead'&&e.hp<e.maxHp){c.fillStyle='#111124';c.fillRect(-e.w/2,-e.h-12,e.w,5);c.fillStyle='#9dedf2';c.fillRect(-e.w/2,-e.h-12,e.w*Math.max(0,e.hp/e.maxHp),5);}
  c.restore();return true;
 }

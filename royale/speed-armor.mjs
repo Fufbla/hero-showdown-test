@@ -5,6 +5,9 @@ const designs = [
   ['starter','Starting Block'], ['relay','Relay Runner'], ['vector','Vector Dart'],
   ['velodrome','Velodrome'], ['switchback','Switchback'], ['apex','Apex Racer'],
   ['pulse','Pulse Courier'], ['mach','Mach Spear'], ['horizon','Event Horizon'],
+  ['rift', 'Rift Flash'],
+  ['obsidian', 'Obsidian Flash'],
+  ['eclipse', 'Eclipse Flash'],
 ];
 
 export const SPEED_SUITS = Object.freeze(designs.map(([art,name],i)=>{

@@ -1,3 +1,4 @@
+import {LEVEL_CAP} from '../levels.mjs';
 import {armorPurchasePrice} from '../../royale/armor-prices.mjs';
 // Generated staging presentation; all catalog, equipment and bonus rules remain shared.
 import {armorFreeAppearance} from './armor-appearance.mjs';
@@ -18,7 +19,12 @@ const legacyCatalog=Object.fromEntries(themes.flatMap((theme,region)=>!theme?[]:
   const id=`r${region}-${rarity}-${part}`,rare=rarity==='rare',factor=rare?1.6:1;
   return [id,{id,setName:`${rare?'Radiant ':''}${theme[0]} Legacy Outfit`,region,rarity,part,legacy:true,level:1,catalogValue:100*region*(rare?2:1),sellable:true,name:`${rare?'Radiant ':''}${theme[0]} ${EQUIPMENT_NAMES[part]}`,color:theme[1],accent:theme[2],stats:{strength:Math.round(region*(i===2?6:2)*factor),damage:Math.round(region*(i===3?7:3)*factor),attackSpeed:(i===4||i===6)?Number((region*.005*factor).toFixed(3)):0}}];
 }))));
-export const EQUIPMENT=Object.freeze({...legacyCatalog,...WARDROBE_CATALOG,...MERGE_CATALOG});
+const citadelWardrobe=Object.fromEntries(Object.entries(WARDROBE_CATALOG).map(([id,d])=>{
+  if(d.level<100||!d.art||d.part!=='chest')return [id,d];
+  const tier=(d.level-90)/10;
+  return [id,{...d,stats:{...d.stats,defense:.04+.035*tier,damage:10+8*tier,strength:8+6*tier}}];
+}));
+export const EQUIPMENT=Object.freeze({...legacyCatalog,...citadelWardrobe,...MERGE_CATALOG});
 // Retired definitions are historical save references only. They are never
 // selected by live rewards, purchases, equip actions, or visual loadouts.
 const definition=value=>value?.catalogId?itemDefinition(value):value;
@@ -45,7 +51,7 @@ export function activeArmorShopDefinitions(selection){
   const defs=ARMOR_OUTFIT_PARTS.map(part=>family.find(d=>d.part===part&&d.shop));
   return defs.every(Boolean)?defs:[];
 }
-export function armorOutfitForItem(inventory,uid,level=99){
+export function armorOutfitForItem(inventory,uid,level=LEVEL_CAP){
   const selected=inventory?.items?.find(i=>i.uid===uid),def=itemDefinition(selected),setId=armorOutfitKey(def);
   const requiredParts=def?.legacy?['suit','boots']:[...ARMOR_OUTFIT_PARTS];
   const allDefinitions=familyDefinitions(setId).filter(d=>requiredParts.includes(d.part));
@@ -60,7 +66,7 @@ export function armorOutfitForItem(inventory,uid,level=99){
   const equipped=!error&&Object.keys(inventory.equipped||{}).length===requiredParts.length&&requiredParts.every(part=>inventory.equipped[part]===selection[part]);
   return {uid:items.find(i=>['chest','suit'].includes(itemDefinition(i)?.part))?.uid||items[0]?.uid||uid,setId,name:def?.setName||def?.name||'Outfit',definitions,allDefinitions,items,selection,requiredParts,missing,equipped,ok:!error,error,level:neededLevel,rarity:def?.rarity,color:def?.color,accent:def?.accent,legacy:!!def?.legacy,stats:armorOutfitStats(setId),price:armorOutfitPrice(setId)};
 }
-export function ownedArmorOutfits(inventory,level=99){
+export function ownedArmorOutfits(inventory,level=LEVEL_CAP){
   const groups=new Map();
   for(const item of inventory?.items||[]){
     const def=itemDefinition(item),key=armorOutfitKey(def);if(!key||isRetiredHeadwear(def))continue;
@@ -69,13 +75,13 @@ export function ownedArmorOutfits(inventory,level=99){
   }
   return [...groups.values()].map(item=>armorOutfitForItem(inventory,item.uid,level));
 }
-export function equippedArmorOutfit(inventory,level=99){
+export function equippedArmorOutfit(inventory,level=LEVEL_CAP){
   const uid=inventory?.equipped?.chest||inventory?.equipped?.suit||inventory?.equipped?.boots;
   if(!uid)return null;
   const outfit=armorOutfitForItem(inventory,uid,level);
   return outfit.equipped?outfit:null;
 }
-export function reconcileArmorLoadout(inventory,level=99){
+export function reconcileArmorLoadout(inventory,level=LEVEL_CAP){
   for(const uid of [inventory.equipped?.chest,inventory.equipped?.suit,inventory.equipped?.boots]){
     if(!uid)continue;
     const outfit=armorOutfitForItem(inventory,uid,level);
@@ -92,7 +98,7 @@ export function normalizeEquipmentItem(item,{allowRetired=false}={}){
   if(!item||!Object.hasOwn(EQUIPMENT,item.catalogId)||typeof item.uid!=='string'||!validHelmetStats(item)||!allowRetired&&isRetiredHeadwear(item))return null;
   return {uid:item.uid,catalogId:item.catalogId,...(item.stats?{stats:{...item.stats}}:{})};
 }
-export function normalizeInventory(raw={},{legacy=false,level=99}={}){
+export function normalizeInventory(raw={},{legacy=false,level=LEVEL_CAP}={}){
   if(!raw||typeof raw!=='object'||!Array.isArray(raw.items)||raw.items.length>20||!Array.isArray(raw.pending))return null;
   const ids=new Set(),valid=item=>{
     if(!normalizeEquipmentItem(item,{allowRetired:legacy})||!/^drop-\d+$/.test(item.uid)||ids.has(item.uid)||!Number.isSafeInteger(Number(item.uid.slice(5)))||Number(item.uid.slice(5))>=1e9)return false;
@@ -121,7 +127,7 @@ export function normalizeInventory(raw={},{legacy=false,level=99}={}){
   return {items,pending,equipped,retired:{...retired},headwearArchive,nextId:Math.max(highest+1,Math.min(1e9,Math.floor(Number(raw.nextId)||1)))};
 }
 export const emptyInventory=()=>({items:[],pending:[],equipped:{},retired:{},headwearArchive:[],nextId:1});
-export function equipmentBonuses(inventory,level=99){
+export function equipmentBonuses(inventory,level=LEVEL_CAP){
   const outfit=equippedArmorOutfit(inventory,level);
   return outfit?armorOutfitStats(outfit.setId):Object.fromEntries(STAT_KEYS.map(k=>[k,0]));
 }

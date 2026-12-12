@@ -493,7 +493,7 @@ function updateHud() {
     $('hp-fill').style.width = `${100 * h.hp / h.maxHp}%`; $('hp-text').textContent = `${Math.ceil(h.hp)} / ${h.maxHp}`;
     $('xp-fill').style.width = h.level === LEVEL_CAP ? '100%' : `${100 * h.xp / xpForLevel(h.level)}%`;
     const xpLabel=n=>n>=10000?`${(n/1000).toFixed(n<100000?1:0)}k`:String(n);
-    $('xp-text').textContent = h.level === LEVEL_CAP ? 'MAX LEVEL' : `${xpLabel(h.xp)} / ${xpLabel(xpForLevel(h.level))} XP`;$('xp-text').title=`${h.xp} / ${xpForLevel(h.level)} XP`;
+    $('xp-text').textContent = h.level === LEVEL_CAP ? 'MAX LEVEL' : `${xpLabel(h.xp)} / ${xpLabel(xpForLevel(h.level))} XP`;$('xp-text').title=h.level===LEVEL_CAP?'MAX LEVEL':`${h.xp} / ${xpForLevel(h.level)} XP`;
     const cleared = game.kills >= 6 && game.species.size >= 3;
     $('mission-title').textContent = cleared ? (game.reachedEnd ? 'A hero on the horizon' : 'Follow the coast to the lighthouse') : "Meet the coast's troublemakers";
     $('mission-progress').textContent = cleared ? (game.reachedEnd ? 'Patrol complete · Keep exploring and training' : 'Reach Lighthouse Point at the end of the trail') : `${Math.min(6, game.kills)} / 6 monsters · ${game.species.size} / 3 types discovered`;
@@ -710,7 +710,7 @@ if(codePlay)setInterval(sendCodeProgress,8000);
 
 function pausePanel(panel){
  $('pause-primary').hidden=panel!=='home';$('pause-hero').hidden=panel!=='hero';$('pause-powers').hidden=panel!=='powers';
- if(panel==='hero'){drawEquipmentPreview($('pause-hero-preview'),game);const h=game.hero;$('pause-hero-stats').textContent=`${game.look.name} · Level ${h.level} · HP ${Math.ceil(h.hp)}/${h.maxHp} · XP ${h.xp}/${xpForLevel(h.level)} · Strength ${10+2*(h.level-1)} · ${game.getRegion().name}`;}
+ if(panel==='hero'){drawEquipmentPreview($('pause-hero-preview'),game);const h=game.hero;$('pause-hero-stats').textContent=`${game.look.name} · Level ${h.level} · HP ${Math.ceil(h.hp)}/${h.maxHp} · ${h.level===LEVEL_CAP?'MAX LEVEL':'XP '+h.xp+' / '+xpForLevel(h.level)} · Strength ${10+2*(h.level-1)} · ${game.getRegion().name}`;}
  updateMenuExitActions('pause');
 }
 $('open-my-hero').onclick=()=>pausePanel('hero');

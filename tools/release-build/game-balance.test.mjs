@@ -61,7 +61,7 @@ for(const id of ['strength','superKick','seismicSmash'])test(`held basics yield 
 test('night is twenty percent stronger than day in regions 3–7; boss attacks keep their telegraphs and damage',()=>{
  for(const [type,d]of Object.entries(TYPES)){
   const g=fixture(d.level,type);const e=g.enemies[0],day=g.monsterDamage(e);g.clock=()=>({night:true});
-  assert.equal(g.monsterDamage(e),regularMonsterDamage(d.damage,d.region,true));
+  assert.equal(g.monsterDamage(e),regularMonsterDamage(e.citadel?.damage??d.damage,d.region,true));
   assert(Math.abs(g.monsterDamage(e)/day-(d.region>2?1.2:1))<1e-8);
   assert.equal(g.monsterDamage({...e,boss:true,damage:235}),235);
  }

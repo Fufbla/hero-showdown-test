@@ -13,6 +13,9 @@ const designs = [
   ['lock', 'Vaultkeeper'],
   ['citadel', 'Sky Citadel'],
   ['polaris', 'Polaris Bulwark'],
+  ['rift', 'Rift Bastion'],
+  ['obsidian', 'Obsidian Bastion'],
+  ['eclipse', 'Eclipse Bastion'],
 ];
 
 export const STEEL_SUITS = Object.freeze(designs.map(([art,name], index) => {

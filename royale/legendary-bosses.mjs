@@ -55,7 +55,7 @@ export function stepLegendaryBoss(g,b,dt){
 export const legendaryMethods={
  initializeLegendaryRuntime(){this.legendaryHazards=[];this.pendingLegendaryVictory=null;this.disruptedPower=null;this.legendaryStorageReady=false;},
  enterLegendary(id){
-  if(!LEGENDARY[id]||this.hero.level!==99||!this.legendaryStorageReady||this.arenaScene||!this.canTravel()||!this.hero.grounded)return false;
+  if(!LEGENDARY[id]||this.hero.level<99||!this.legendaryStorageReady||this.arenaScene||!this.canTravel()||!this.hero.grounded)return false;
   if(!this.legendary.defeated[id]&&!this.powers.data.equipped.some(id=>id&&this.powers.data.levels[id]))return false;
   const mode=this.legendary.defeated[id]?'cleared':'restart';this.pendingBossEntry={legendary:id,mode};const snapshot=this.save();this.pendingBossEntry=null;
   this.startLegendaryScene(id,mode);this.emit('boss-entry',{snapshot});return true;
@@ -115,7 +115,7 @@ export const legendaryMethods={
   this.recordEconomy('equip');this.refreshEquipment();return true;
  },
  activateMergeSet(id){
-  if(this.hero.level!==99||!this.treeVisit||!this.canSave())return false;
+  if(this.hero.level<99||!this.treeVisit||!this.canSave())return false;
   const pieces=ARMOR_OUTFIT_PARTS.map(part=>this.inventory.items.find(i=>i.catalogId===`merge-${id}-${part}`));if(pieces.some(p=>!p))return false;
   const equipped=Object.fromEntries(ARMOR_OUTFIT_PARTS.map((part,i)=>[part,pieces[i].uid]));
   if(!equippedArmorOutfit({...this.inventory,equipped},this.hero.level))return false;

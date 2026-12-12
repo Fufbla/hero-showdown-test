@@ -1,3 +1,4 @@
+import {citadelStats} from './phase-eight/data.mjs';
 import {ECLIPSE_REGION,ECLIPSE_TYPES,ECLIPSE_SURFACES,ECLIPSE_SPAWNS} from './phase-eight/data.mjs';
 // Coastal Beginnings is deliberately independent of Story/Versus world state.
 export const WORLD_WIDTH = 6160;
@@ -126,3 +127,8 @@ export function regionSpawns(id){if(id===8)return ECLIPSE_SPAWNS.map(s=>[...s]);
 export const GATES=Object.freeze({back:44,arena:5840,forward:6070});
 
 WORLD_REGIONS.push(ECLIPSE_REGION);Object.assign(TYPES,ECLIPSE_TYPES);
+
+export function spawnStats(type,x){
+ const base=TYPES[type];
+ return base.region===8?{...base,...citadelStats(type,boardIndex(x))}:base;
+}

@@ -6,7 +6,7 @@ const ranged=new Set(['spore','bolt','acid','spit','orb','pulse','volley']);
 // State timers are attack timers, never damage-reaction timers. Desperation is a
 // persistent pursuit state; it adds no damage, health, regeneration or displacement.
 export function advancedEnemy(g,e,dt){
-  const info=TYPES[e.type],h=g.hero,d=h.x-e.x,coast=info.region===1;
+  const info=e.citadel||TYPES[e.type],h=g.hero,d=h.x-e.x,coast=info.region===1;
   const range=ranged.has(info.behavior)?310:info.behavior==='quake'?125:coast?65:85;
   const desperate=e.desperate=e.hp<=e.maxHp*.5;
   const peaceful=info.peaceful&&h.level<=3&&!e.provoked&&!desperate;
@@ -40,7 +40,7 @@ export function advancedEnemy(g,e,dt){
   }else if(e.state==='recover'){
     // Continue tracking during the intentional attack recovery window.
     if(engaged){e.face=Math.sign(d)||e.face;if(Math.abs(d)>range)move(info.speed*.55);}
-    if(e.age>=(coast?1.1:Math.max(.65,1.25-info.region*.06))){e.state=engaged?(desperate?'desperation':'chase'):'patrol';e.age=0;}
+    if(e.age>=(coast?1.1:info.recovery??Math.max(.65,1.25-info.region*.06))){e.state=engaged?(desperate?'desperation':'chase'):'patrol';e.age=0;}
   }
 }
 export function stepEnemyProjectiles(g,dt){

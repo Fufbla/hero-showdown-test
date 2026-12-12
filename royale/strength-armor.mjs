@@ -5,6 +5,9 @@ const designs = [
   ['striker','Striker'], ['fulcrum','Fulcrum'], ['ram','Ram Driver'],
   ['piston','Piston Jack'], ['anvil','Anvil Guard'], ['fault','Faultbreaker'],
   ['flywheel','Flywheel Titan'], ['atlas','Atlas Bearer'], ['colossus','Solar Colossus'],
+  ['rift', 'Rift Titan'],
+  ['obsidian', 'Obsidian Titan'],
+  ['eclipse', 'Eclipse Titan'],
 ];
 
 export const STRENGTH_SUITS = Object.freeze(designs.map(([art,name],i)=>{

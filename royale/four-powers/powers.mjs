@@ -1,5 +1,5 @@
 import {retireMovementPower,ACTIVE_POWER_SLOTS} from '../../royale-v3-staging/power-policy.mjs';
-import {offensiveDamage} from '../../royale/combat-tuning.mjs';
+import {offensiveDamage,citadelMastery} from '../../royale/combat-tuning.mjs';
 import {groundedForRoots,releaseInvalidRoots} from '../../royale/roots-armor.mjs';
 import { MERGE_POWERS } from '../../royale/legendary-data.mjs';
 import {ProjectilePool,clearProjectiles,compactProjectiles} from '../../royale/projectiles.mjs';
@@ -44,7 +44,7 @@ export function equipmentStats(raw={}) {
   return { strength: clamp(Number(raw.strength)||0,0,1000), damage: clamp(Number(raw.damage)||0,0,1000), attackSpeed: clamp(Number(raw.attackSpeed)||0,0,.5), defense:clamp(Number(raw.defense)||0,0,.25),moveSpeed:clamp(Number(raw.moveSpeed)||0,0,.6),fireball:clamp(Number(raw.fireball)||0,0,80),roots:clamp(Number(raw.roots)||0,0,15),whirlwind:clamp(Number(raw.whirlwind)||0,0,20) };
 }
 export function powerStats(id,level,{heroLevel=1,equipment={}}={}) {
-  const armorLevels=level>0 ? integer(({fireball:equipment.fireballLevels,steel:equipment.steelLevels,roots:equipment.rootsLevels,strength:equipment.strengthLevels,whirlwind:equipment.whirlwindLevels,superKick:equipment.superKickLevels,speed:equipment.speedLevels,flight:equipment.flightLevels})[id]||0,0,9) : 0;
+  const armorLevels=level>0 ? integer(({fireball:equipment.fireballLevels,steel:equipment.steelLevels,roots:equipment.rootsLevels,strength:equipment.strengthLevels,whirlwind:equipment.whirlwindLevels,superKick:equipment.superKickLevels,speed:equipment.speedLevels,flight:equipment.flightLevels})[id]||0,0,12) : 0;
   level=integer(level,1,20)+armorLevels;const n=tier(level),eq=equipmentStats(equipment),strength=10+2*(heroLevel-1)+eq.strength;
   const base={level,cooldown:POWERS[id]?.cooldown||0};
   // Match one complete Whirlwind cast at the same learned rank and hero level.
@@ -66,9 +66,9 @@ export function powerStats(id,level,{heroLevel=1,equipment={}}={}) {
       const targets=level>=20?5:level>=15?4:level>=10?3:level>=5?2:1;
       return {...base,radius,targets,damage:burstDamage()};
     }
-    case 'fireball': return {...base,projectiles:level>=20?3:level>=10?2:1,damage:24+2*(heroLevel-1)+(Math.min(level,20)-1)/19*( (119+2*(heroLevel-1))*(1+2*(.35+.65*Math.min(1,Math.max(0,heroLevel-1)/98)))*2800/945-(24+2*(heroLevel-1)))+Math.max(0,level-20)*5+eq.fireball,pierce:level>=20?3:level>=10?2:1};
+    case 'fireball': return {...base,projectiles:level>=20?3:level>=10?2:1,damage:citadelMastery(heroLevel)*(24+2*(heroLevel-1)+(Math.min(level,20)-1)/19*( (119+2*(heroLevel-1))*(1+2*(.35+.65*Math.min(1,Math.max(0,heroLevel-1)/98)))*2800/945-(24+2*(heroLevel-1)))+Math.max(0,level-20)*5)+eq.fireball,pierce:level>=20?3:level>=10?2:1};
     case 'flight': return {...base,duration:level+2,bossHitChance:.5};
-    case 'steel': return {...base,reduction:interpolate(level,[[1,.2],[5,.3],[10,.45],[15,.6],[20,.75],[29,.84]]),duration:interpolate(level,[[1,3],[5,4],[10,5],[15,6],[20,8],[29,10.25]])};
+    case 'steel': return {...base,reduction:interpolate(level,[[1,.2],[5,.3],[10,.45],[15,.6],[20,.75],[29,.84],[32,.85]]),duration:interpolate(level,[[1,3],[5,4],[10,5],[15,6],[20,8],[29,10.25],[32,10.7]])};
     case 'roots': return {...base,targets:n,duration:n+1,damage:offensiveDamage(id,6+2*(level-1),level,heroLevel)+eq.roots};
     case 'speed': return {...base,runBonus:speedScale(level,.05,.6),attackBonus:speedScale(level,.03,.5)};
     case 'whirlwind': return {...base,targets:n,duration:n+1,damage:offensiveDamage(id,10+3*(level-1),level,heroLevel)+eq.whirlwind};

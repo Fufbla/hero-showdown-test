@@ -1,5 +1,5 @@
 import {bossChestCoins} from './economy.mjs';
-const levels=[0,10,20,35,50,65,80,99,99];
+const levels=[0,10,20,35,50,65,80,99,120];
 const fail=message=>{throw Error(message);};
 // Additive guard for the existing revision-checked staging save endpoint. This
 // validates reward continuity, not client-authored combat or arbitrary earnings.

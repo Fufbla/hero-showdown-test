@@ -1,3 +1,4 @@
+import {LEVEL_CAP} from './progression.mjs';
 import {pickupForGame} from './multiplayer/game-session.mjs';
 import {itemIcon} from './item-art.mjs';
 import {pickupLoot} from './world-loot.mjs';
@@ -16,7 +17,7 @@ export class JourneyMenu {
     if(!equipmentItemActive(item))return;
     const g=this.getGame(),def=itemDefinition(item),panel=el('section',undefined,'equipment-preview'),canvas=el('canvas');canvas.width=360;canvas.height=420;
     const inv=structuredClone(g.inventory);if(!inv.items.some(i=>i.uid===item.uid))inv.items.push(item);
-    const outfit=armorOutfitForItem(inv,item.uid,99);
+    const outfit=armorOutfitForItem(inv,item.uid,LEVEL_CAP);
     inv.equipped=outfit.ok?Object.fromEntries(outfit.items.map(i=>[itemDefinition(i).part,i.uid])):{};
     const body=el('div');body.append(el('h3',outfit.name||def.name),el('p',`${def.rarity} · Level ${def.level||1} · Matching outfit`),el('p',outfit.ok?statsText({stats:outfit.stats}):outfit.error));
     for(const view of ['front','back']){const b=el('button',view==='front'?'Front preview':'Back preview','secondary');b.onclick=()=>drawEquipmentPreview(canvas,g,inv,view);body.append(b);}

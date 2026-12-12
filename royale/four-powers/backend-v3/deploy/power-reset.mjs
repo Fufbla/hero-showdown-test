@@ -1,9 +1,10 @@
+import {LEVEL_CAP} from './levels.mjs';
 import {CURRENT_POWER_IDS,ACTIVE_POWER_SLOTS,migratePowerSnapshot} from './power-policy.mjs';
 export const SKILL_RESET_COST=1000;
 const stable=v=>JSON.stringify(v,(_k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x);
 export function preparePowerReset(raw){
  const current=migratePowerSnapshot(raw),spent=CURRENT_POWER_IDS.reduce((n,id)=>n+current.powers.levels[id],0);
- if(!Number.isInteger(current.level)||current.level<1||current.level>99)throw Error('Invalid hero level.');
+ if(!Number.isInteger(current.level)||current.level<1||current.level>LEVEL_CAP)throw Error('Invalid hero level.');
  if(!spent)throw Error('No spent skill points to reset.');
  if(!Number.isSafeInteger(current.coins)||current.coins<SKILL_RESET_COST)throw Error('You need 1,000 coins to reset skills.');
  if(!current.economy||!Number.isSafeInteger(current.economy.revision)||!Number.isSafeInteger(current.economy.coinsSpent)||!Array.isArray(current.economy.recent))throw Error('Hero purchase history requires recovery.');

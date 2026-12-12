@@ -12,15 +12,15 @@ import { advancedEnemy, stepEnemyProjectiles } from './monsters.mjs';
 import { normalizeWorld } from './world-state.mjs';
 import { normalizeInventory, emptyInventory, itemDefinition } from './equipment.mjs';
 import {migrateArmorSnapshot} from './armor-migration.mjs';
-import { xpForLevel, PROGRESSION, RESPAWN } from './progression.mjs';
+import { LEVEL_CAP, maximumHP, xpForLevel, PROGRESSION, RESPAWN } from './progression.mjs';
 export { xpForLevel } from './progression.mjs';
 import { PowerSystem, POWERS, ACTIVE_SLOTS, normalizePowers, equipmentStats, BALANCE, isBoss } from './powers.mjs';
 import { DEFAULT_LOOK, sanitizeLook, sanitizeOutfit } from './appearance.mjs';
 import {normalizeCosmetics,emptyCosmetics} from './cosmetics/state.mjs';
 import {wearableCosmetics} from './cosmetics/eligibility.mjs';
-import { WORLD_WIDTH, DEATH_Y, SURFACES, TYPES, SPAWNS, CAMPS, regionSurfaces, regionSpawns, regionCamps, boardIndex } from './world.mjs';
+import { WORLD_WIDTH, DEATH_Y, SURFACES, TYPES, spawnStats, SPAWNS, CAMPS, regionSurfaces, regionSpawns, regionCamps, boardIndex } from './world.mjs';
 export const STEP = 1 / 60;
-export const LEVEL_CAP = 99;
+export { LEVEL_CAP };
 export const SAVE_KEY = 'healthia.royale.phase1.v1';
 export const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 const approach = (v, target, amount) => v < target ? Math.min(v + amount, target) : Math.max(v - amount, target);
@@ -61,7 +61,7 @@ export function decodeSave(text,{allowOverBudgetPowers=false}={}) {
     inventory.nextId=Math.max(inventory.nextId,...loot.flatMap(o=>[Number(o.id.slice(5))+1,o.item?Number(o.item.uid.slice(5))+1:0]));
     if(inventory.nextId>=1e9)return null;
     const state={ version: 9, loot, legendary, economy, sanctuary, bossProgress, arena, powers, world, inventory, cosmetics, healthRoots:data.version>=4?data.healthRoots:0, look: sanitizeLook(data.look), outfit: sanitizeOutfit(data.outfit), level,
-      xp: level===99?0:integer(data.xp, xpForLevel(level) - 1), coins: integer(data.coins, 999999),
+      xp: level===LEVEL_CAP?0:integer(data.xp, xpForLevel(level) - 1), coins: integer(data.coins, 999999),
       checkpoint: integer(data.checkpoint, CAMPS.length - 1), kills: integer(data.kills, 999999),
       species: [...new Set((Array.isArray(data.species) ? data.species : []).filter(t => Object.hasOwn(TYPES,t)))],
       reachedEnd: data.reachedEnd === true };
@@ -88,8 +88,8 @@ export class Game {
     const camp = this.camps[this.world.checkpoint.region===this.regionId?this.world.checkpoint.index:0], level = save?.level || 1;
     this.hero = { x: camp.x, y: camp.y, prevX: camp.x, prevY: camp.y, w: 34, h: 88,
       vx: 0, vy: 0, face: 1, prevFace: 1, grounded: true, jumps: 0, coyote: .10, jumpBuffer: 0,
-      level, xp: save?.xp || 0, coins: save?.coins || 0, hp: 100 + (level - 1) * 15,
-      maxHp: 100 + (level - 1) * 15, invulnerable: 1.7, attack: null, attackBuffer: null,
+      level, xp: save?.xp || 0, coins: save?.coins || 0, hp: maximumHP(level),
+      maxHp: maximumHP(level), invulnerable: 1.7, attack: null, attackBuffer: null,
       pose: 'idle', cycle: 0, landing: 0, stun: 0, dead: false, jumpAge: 100, hurtAge: 100, defeatAge: 0, respawnAge: 100 };
     this.refreshEquipment();
     this.powers=new PowerSystem(this,normalizePowers(save?.powers,level,{allowOverBudget:this.testPowers})||normalizePowers(null,level));this.refreshEquipment();
@@ -98,16 +98,16 @@ export class Game {
     if(location){Object.assign(this.hero,{x:location.x,y:location.y,prevX:location.x,prevY:location.y,face:location.face,hp:clamp(location.hp||this.hero.maxHp,Number.EPSILON,this.hero.maxHp),vx:location.vx||0,vy:location.vy||0,jumps:location.jumps||0,grounded:this.surfaces.some(s=>location.x>=s.x&&location.x<=s.x+s.w&&Math.abs(location.y-s.y)<.01)});}
     if(location&&!this.hero.grounded){this.hero.coyote=0;this.hero.jumps=Math.max(1,this.hero.jumps);}
     this.board=boardIndex(this.hero.x);
-    for(const old of save?.world?.monsters||[]){const e=this.enemies.find(e=>e.id===old.id&&e.type===old.type);if(e){e.hp=old.hp;e.respawn=old.respawn;if(e.hp<=0){e.state='dead';e.rewarded=true;}}}
+    for(const old of save?.world?.monsters||[]){const e=this.enemies.find(e=>e.id===old.id&&e.type===old.type);if(e){e.hp=Math.min(e.maxHp,old.hp);e.respawn=old.respawn;if(e.hp<=0){e.state='dead';e.rewarded=true;}}}
     if(save?.arena){if(save.arena.legendary)this.startLegendaryScene(save.arena.legendary,save.arena.mode);else this.startBossScene(save.arena.mode);}
     if(this.sanctuary){this.treeVisit=true;this.paused=true;if(this.sanctuary.returnLocation.arena){const r=this.sanctuary.returnLocation;Object.assign(this.hero,{x:r.x,y:r.y,prevX:r.x,prevY:r.y});}}
   }
   makeEnemy(type, x, surface, id) {
     const ground = this.surfaces.find(s => s.id === surface) || this.surfaces[0];
-    const info = TYPES[type];
+    const info = spawnStats(type,x);
     for(const camp of this.camps)if(Math.abs(ground.y-camp.y)<80&&Math.abs(x-camp.x)<210){x=clamp(camp.x+(x>=camp.x?1:-1)*(210+info.w/2),ground.x+info.w/2,ground.x+ground.w-info.w/2);}
     const y=ground.y-(info.flying?50:0);
-    return { id, type, level:info.level, flying:!!info.flying, x, y, prevX: x, prevY: y, spawnX: x, surface: ground, spawnSurface:ground, provoked:false, rewarded:false,
+    return { id, type, level:info.level, ...(info.region===8?{citadel:info}:{}), flying:!!info.flying, x, y, prevX: x, prevY: y, spawnX: x, surface: ground, spawnSurface:ground, provoked:false, rewarded:false,
       hp: info.hp, maxHp: info.hp, w: info.w, h: info.h, face: id % 2 ? -1 : 1,
       state: 'patrol', age: id * .13, flash: 0, stagger: 0, respawn: 0, protection: .8, hit: false };
   }
@@ -225,7 +225,7 @@ export class Game {
     const h = this.hero; if (h.dead) return;
     if(this.arenaScene)this.leaveBoss('defeat');
     this.powers.cancelEffects();this.cancelMergeEffects();
-    this.lastDefeatPenalty=h.level<99?Math.min(h.xp,Math.floor(xpForLevel(h.level)*PROGRESSION.defeatFraction)):0;h.xp-=this.lastDefeatPenalty;
+    this.lastDefeatPenalty=h.level<LEVEL_CAP?Math.min(h.xp,Math.floor(xpForLevel(h.level)*PROGRESSION.defeatFraction)):0;h.xp-=this.lastDefeatPenalty;
     h.dead = true; h.defeatAge = 0; h.hp = 0; h.vx = h.vy = 0; h.attack = null; h.attackBuffer = null;
     this.deathTimer = 1.5; this.emit('defeat');
   }

@@ -1,3 +1,4 @@
+import {LEVEL_CAP} from './progression.mjs';
 // Shared structural validation; executed again in the authenticated server endpoint.
 // It is not a server-side combat simulation or an anti-cheat claim.
 import {decodeSave, xpForLevel} from './core.mjs';
@@ -10,8 +11,8 @@ export const MAX_SAVE_BYTES=1000000;
 export function validateSnapshot(raw,{migration=false}={}){
  if(typeof raw==='string'){if(raw.length>MAX_SAVE_BYTES)fail('Save exceeds the supported size.');try{raw=JSON.parse(raw);}catch{fail('Unreadable save.');}}
  if(!raw||typeof raw!=='object'||JSON.stringify(raw).length>MAX_SAVE_BYTES)fail('Invalid save size.');
- for(const [key,min,max] of [['level',1,99],['coins',0,999999],['xp',0,Number.MAX_SAFE_INTEGER],['kills',0,999999]])if(!Number.isSafeInteger(raw[key])||raw[key]<min||raw[key]>max)fail('Invalid '+key+'.');
- if(raw.xp>=(raw.level===99?1:xpForLevel(raw.level)))fail('Invalid XP progress.');
+ for(const [key,min,max] of [['level',1,LEVEL_CAP],['coins',0,999999],['xp',0,Number.MAX_SAFE_INTEGER],['kills',0,999999]])if(!Number.isSafeInteger(raw[key])||raw[key]<min||raw[key]>max)fail('Invalid '+key+'.');
+ if(raw.xp>=(raw.level===LEVEL_CAP?1:xpForLevel(raw.level)))fail('Invalid XP progress.');
  if((raw.inventory?.pending?.length||0)>2048||Object.keys(raw.inventory?.retired||{}).length>20000)fail('Inventory history exceeds the supported size.');
  const state=decodeSave(JSON.stringify(raw));if(!state)fail('Save validation failed. The original data was not changed.');
  if(!migration&&raw.powers?.points!==undefined&&raw.powers.points!==state.powers.points)fail('Invalid Power Point balance.');
@@ -39,7 +40,7 @@ export function validateProgress(previous,next,{kind='manual'}={}){
   const changed=Object.keys(before.defeated).filter(id=>stable(before.defeated[id])!==stable(after.defeated[id]));
   if(added.length===1&&!changed.length){
    const id=added[0],record=after.defeated[id];
-   if(next.level!==99||record.claimed||record.pieces.some(p=>p.state!=='unclaimed')||next.arena?.legendary!==id||next.arena?.mode!=='cleared')fail('Invalid Legendary victory reservation.');
+   if(next.level<99||record.claimed||record.pieces.some(p=>p.state!=='unclaimed')||next.arena?.legendary!==id||next.arena?.mode!=='cleared')fail('Invalid Legendary victory reservation.');
   }else if(!added.length&&changed.length){
    const claims=changed.filter(id=>!before.defeated[id].claimed&&after.defeated[id].claimed);
    if(claims.length>1||changed.some(id=>!before.defeated[id].claimed&&!claims.includes(id)))fail('Invalid reward claim.');

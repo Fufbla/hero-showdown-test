@@ -1,3 +1,4 @@
+import {LEVEL_CAP} from '../levels.mjs';
 import {drawCosmeticPreview} from './armor-preview.mjs?v=armor-stats-1';
 import {armorLevelBonuses,armorStatKeys,armorStatLabel,appliedBonusSummary} from './armor-bonus-summary.mjs?v=armor-bonuses-2';
 // Generated staging menu; inventory catalog and statistics are preserved.
@@ -155,44 +156,44 @@ export class ErisMenu{
     p.append(el('div',`${this.mode==='buy'?'COMPARE BONUSES':'YOUR EQUIPMENT'} · ${defs.length===2?'MATCHING OUTFIT':'OUTFIT INCOMPLETE'}`,'eyebrow'),el('h3',e.name||defs[0].setName));
     if(this.mode==='owned'&&!e.ok)p.append(el('p',e.error||'Collect the matching body armor and boots to equip this armor set.','shop-warning'));
     p.append(el('p',`Level ${defs[0].level||1} · ${defs[0].rarity} · Stat bonuses only. Your cosmetic outfit stays selected.`));
-    p.append(statComparison(appliedEquipment(g,g.inventory),appliedEquipment(g,this.previewInventory,99)));
+    p.append(statComparison(appliedEquipment(g,g.inventory),appliedEquipment(g,this.previewInventory,LEVEL_CAP)));
     if(defs[0].flightLevels){
-      const learned=g.powers.data.levels.flight, bonus=matchingFlightBonus(this.previewInventory,99);
+      const learned=g.powers.data.levels.flight, bonus=matchingFlightBonus(this.previewInventory,LEVEL_CAP);
       const stats=powerStats('flight',learned,{equipment:{flightLevels:bonus}});
       p.append(el('p',`Matching chest armor and boots grant +${defs[0].flightLevels} effective Flight levels.`,'set-note'));
       p.append(el('p',learned?`Level ${stats.level} · ${stats.duration} seconds of Flight · 30 seconds recovery. Launch from the ground. Fireball is the only airborne attack.`:'Learn Flight to use its armor bonus.'));
     }else if(defs[0].speedLevels){
-      const learned=g.powers.data.levels.speed, bonus=matchingSpeedBonus(this.previewInventory,99);
+      const learned=g.powers.data.levels.speed, bonus=matchingSpeedBonus(this.previewInventory,LEVEL_CAP);
       const stats=powerStats('speed',learned,{equipment:{speedLevels:bonus}});
       p.append(el('p',`Equip the matching outfit for +${defs[0].speedLevels} effective Speed levels. Speed is passive.`,'set-note'));
       p.append(el('p',learned?`Speed preview · learned ${learned} + armor ${bonus} = level ${stats.level} · running ${formatStat('moveSpeed',stats.runBonus)} · attack speed ${formatStat('attackSpeed',stats.attackBonus)}. Total caps are +60% and +50%.`:'Learn Speed to use its armor bonus.'));
     }else if(defs[0].superKickLevels){
-      const learned=g.powers.data.levels.superKick, bonus=matchingSuperKickBonus(this.previewInventory,99);
-      const stats=powerStats('superKick',learned,{heroLevel:g.hero.level,equipment:{...appliedEquipment(g,this.previewInventory,99),superKickLevels:bonus}});
+      const learned=g.powers.data.levels.superKick, bonus=matchingSuperKickBonus(this.previewInventory,LEVEL_CAP);
+      const stats=powerStats('superKick',learned,{heroLevel:g.hero.level,equipment:{...appliedEquipment(g,this.previewInventory,LEVEL_CAP),superKickLevels:bonus}});
       p.append(el('p',`Equip matching chest armor and boots for +${defs[0].superKickLevels} effective Super Kick levels.`,'set-note'));
       p.append(el('p',learned?`Super Kick preview · learned ${learned} + armor ${bonus} = level ${stats.level} · ${stats.kicks} kicks · ${formatStat('damage',stats.damage)} damage per kick.`:'Learn Super Kick to use its armor bonus.'));
     }else if(defs[0].whirlwindLevels){
-      const learned=g.powers.data.levels.whirlwind, bonus=matchingWhirlwindBonus(this.previewInventory,99);
-      const stats=powerStats('whirlwind',learned,{heroLevel:g.hero.level,equipment:{...appliedEquipment(g,this.previewInventory,99),whirlwindLevels:bonus}});
+      const learned=g.powers.data.levels.whirlwind, bonus=matchingWhirlwindBonus(this.previewInventory,LEVEL_CAP);
+      const stats=powerStats('whirlwind',learned,{heroLevel:g.hero.level,equipment:{...appliedEquipment(g,this.previewInventory,LEVEL_CAP),whirlwindLevels:bonus}});
       p.append(el('p',`Equip matching chest armor and boots for +${defs[0].whirlwindLevels} effective Whirlwind levels.`,'set-note'));
       p.append(el('p',learned?`Whirlwind preview · learned ${learned} + armor ${bonus} = level ${stats.level} · ${formatStat('damage',stats.damage)} damage per second for ${stats.duration} s · up to ${stats.targets} targets.`:'Learn Whirlwind to use its armor bonus.'));
     }else if(defs[0].strengthLevels){
-      const learned=g.powers.data.levels.strength, bonus=matchingStrengthBonus(this.previewInventory,99);
-      const stats=powerStats('strength',learned,{heroLevel:g.hero.level,equipment:{...appliedEquipment(g,this.previewInventory,99),strengthLevels:bonus}});
+      const learned=g.powers.data.levels.strength, bonus=matchingStrengthBonus(this.previewInventory,LEVEL_CAP);
+      const stats=powerStats('strength',learned,{heroLevel:g.hero.level,equipment:{...appliedEquipment(g,this.previewInventory,LEVEL_CAP),strengthLevels:bonus}});
       p.append(el('p',`Equip matching chest armor and boots for +${defs[0].strengthLevels} effective Super Strength levels.`,'set-note'));
       p.append(el('p',learned?`Super Strength preview · learned ${learned} + armor ${bonus} = level ${stats.level} · ${formatStat('damage',stats.damage)} punch damage · up to ${stats.targets} targets.`:'Learn Super Strength to use its armor bonus.'));
     }else if(defs[0].rootsLevels){
-      const learned=g.powers.data.levels.roots, bonus=matchingRootsBonus(this.previewInventory,99);
-      const stats=powerStats('roots',learned,{heroLevel:g.hero.level,equipment:{...appliedEquipment(g,this.previewInventory,99),rootsLevels:bonus}});
+      const learned=g.powers.data.levels.roots, bonus=matchingRootsBonus(this.previewInventory,LEVEL_CAP);
+      const stats=powerStats('roots',learned,{heroLevel:g.hero.level,equipment:{...appliedEquipment(g,this.previewInventory,LEVEL_CAP),rootsLevels:bonus}});
       p.append(el('p',`Equip matching chest armor and boots for +${defs[0].rootsLevels} effective Ground Roots levels.`,'set-note'));
       p.append(el('p',learned?`Ground Roots preview · learned ${learned} + armor ${bonus} = level ${stats.level} · ${formatStat('damage',stats.damage)} damage per one-second squeeze for ${stats.duration} s.`:'Learn Ground Roots to use its armor bonus.'));
     }else if(defs[0].steelLevels){
-      const learned=g.powers.data.levels.steel, bonus=matchingSteelBonus(this.previewInventory,99);
+      const learned=g.powers.data.levels.steel, bonus=matchingSteelBonus(this.previewInventory,LEVEL_CAP);
       const stats=powerStats('steel',learned,{equipment:{steelLevels:bonus}});
       p.append(el('p',`Equip the matching outfit for +${defs[0].steelLevels} effective Steel Body levels.`,'set-note'));
       p.append(el('p',learned?`Steel Body preview · learned ${learned} + armor ${bonus} = level ${stats.level} · ${Number((stats.reduction*100).toFixed(2))}% reduction for ${Number(stats.duration.toFixed(2))} s.`:'Learn Steel Body to use its armor bonus.'));
     }else if(defs[0].fireballLevels){
-      const level=g.powers.data.levels.fireball, bonus=matchingFireballBonus(this.previewInventory,99);
+      const level=g.powers.data.levels.fireball, bonus=matchingFireballBonus(this.previewInventory,LEVEL_CAP);
       p.append(el('p',`Matching chest armor and boots grant +${defs[0].fireballLevels} effective Fireball levels. The complete outfit also adds 4 Fireball damage.`,'set-note'));
       p.append(el('p',level?`Fireball preview · learned ${level} + armor ${bonus} = level ${level+bonus}`:'Learn Fireball to use its armor bonus.'));
     }else p.append(el('p','The complete matching outfit applies its full stat totals. Running +60% and attack speed +50% caps include powers.','set-note'));

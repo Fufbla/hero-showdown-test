@@ -5,6 +5,9 @@ const designs = [
   ['slipstream','Slipstream'], ['crosswind','Crosswind'], ['mistral','Mistral Vane'],
   ['venturi','Venturi'], ['scythe','Gale Scythe'], ['helix','Helix Rider'],
   ['jetstream','Jetstream Lance'], ['eyewall','Eyewall Sentinel'], ['tempest','Tempest Regent'],
+  ['rift', 'Rift Gale'],
+  ['obsidian', 'Obsidian Gale'],
+  ['eclipse', 'Eclipse Gale'],
 ];
 
 export const WHIRLWIND_SUITS = Object.freeze(designs.map(([art,name],i)=>{

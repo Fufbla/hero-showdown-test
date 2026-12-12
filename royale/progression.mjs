@@ -1,10 +1,4 @@
-// Phase 4 tuning is deliberately data-driven. XP is the cost of reaching the next level.
-export const PROGRESSION = Object.freeze({ cap:99, base:50, linear:28, quadratic:4, lateStart:69, lateSpan:29, lateWeight:3, defeatFraction:.02, combatGrace:5 });
-export function xpForLevel(level, curve=PROGRESSION){
-  const l=Math.max(1,Math.min(curve.cap,Math.floor(level)||1)),n=l-1;
-  return Math.round((curve.base+curve.linear*n+curve.quadratic*n*n)*(1+curve.lateWeight*(Math.max(0,l-curve.lateStart)/curve.lateSpan)**2));
-}
-export const maximumHP=level=>100+15*(level-1);
+export {LEVEL_CAP, PROGRESSION, xpForLevel, maximumHP} from '../royale-v3-staging/levels.mjs';
 export function xpMultiplier(heroLevel,monsterLevel){
   const gap=heroLevel-monsterLevel;
   return gap<=3?1:gap<=6?.75:gap<=10?.35:gap<=15?.1:0;
@@ -31,5 +25,5 @@ export function bossVictory(world,region){
   const first=!world.bossVictories.includes(region);
   if(first)world.bossVictories.push(region);
   if(region<8&&!world.unlocked.includes(region+1))world.unlocked.push(region+1);
-  return {ok:true,first,coins:first?100:10};
+  return {ok:true,first,coins:first?100:region===8?450:10};
 }

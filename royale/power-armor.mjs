@@ -13,6 +13,9 @@ const designs = [
   ['furnace', 'Furnace Warden', 18000],
   ['corona', 'Corona Knight', 27000],
   ['supernova', 'Supernova Sovereign', 40000],
+  ['rift', 'Rift Flame', 13000],
+  ['obsidian', 'Obsidian Flame', 17000],
+  ['eclipse', 'Eclipse Flame', 22000],
 ];
 
 export const FIREBALL_SUITS = Object.freeze(designs.map(([art, name], i) => ({
@@ -23,7 +26,7 @@ export const FIREBALL_SUITS = Object.freeze(designs.map(([art, name], i) => ({
 export const FIREBALL_PIECES = Object.freeze(Object.fromEntries(FIREBALL_SUITS.flatMap((suit,index) => {
   const originalValue=designs[index][2];
   const helmet = Math.floor(originalValue/4), chest = originalValue/2;
-  const prices = {helmet, chest, boots:originalValue-helmet-chest};
+  const prices = suit.level>=100?{helmet:0,chest,boots:chest}:{helmet, chest, boots:originalValue-helmet-chest};
   return COSTUME_PARTS.map(part => {
     const id = suit.setId+'-'+part;
     return [id, {id, setId:suit.setId, art:suit.art, setName:suit.name,

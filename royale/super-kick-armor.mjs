@@ -5,6 +5,9 @@ const designs = [
   ['spar','Sparring Guard'], ['pivot','Pivot Step'], ['crane','Crane Wing'],
   ['koi','Koi Current'], ['mantis','Mantis Hook'], ['wheel','Wheelhouse'],
   ['tiger','White Tiger'], ['pagoda','Pagoda Master'], ['dragon','Argent Dragon'],
+  ['rift', 'Rift Talon'],
+  ['obsidian', 'Obsidian Talon'],
+  ['eclipse', 'Eclipse Talon'],
 ];
 
 export const SUPER_KICK_SUITS = Object.freeze(designs.map(([art,name],i)=>{

@@ -1,3 +1,4 @@
+import {LEVEL_CAP} from '../levels.mjs';
 import {returnToWelcome} from '../../royale/welcome/navigation.mjs';
 // Staging economy UI v1.
 import {travelQuote} from './portal-layout.mjs?v=phase-portals-1';
@@ -225,7 +226,7 @@ function renderPanel(i){
   const content=el('div');content.className='menu-section';root.append(content);
   const row=(label,...controls)=>{const r=el('div');r.className='item-row';r.append(el('span',label),...controls);content.append(r);};
   if(p.tab==='stats'){
-   const stats=el('p',`Health ${Math.ceil(g.hero.hp)} / ${g.hero.maxHp}\nXP ${g.hero.xp} / ${xpForLevel(g.hero.level)}\nHealth Roots ${g.healthRoots} / 10\nEquipment ${g.inventory.items.length} / 20\n${g.getRegion().name}`);stats.className='stats';stats.style.whiteSpace='pre-line';content.append(stats);
+   const stats=el('p',`Health ${Math.ceil(g.hero.hp)} / ${g.hero.maxHp}\n${g.hero.level===LEVEL_CAP?'MAX LEVEL':'XP '+g.hero.xp+' / '+xpForLevel(g.hero.level)}\nHealth Roots ${g.healthRoots} / 10\nEquipment ${g.inventory.items.length} / 20\n${g.getRegion().name}`);stats.className='stats';stats.style.whiteSpace='pre-line';content.append(stats);
    content.append(el('p',`Natural strength ${10+2*(g.hero.level-1)} · Running speed +${formatStat('moveSpeed',g.powers.speed)} · Attack speed +${formatStat('attackSpeed',g.powers.attackRate-1)}`),el('p','Equipment bonuses: '+(statText(g.equipment)||'None')));
    content.append(button('Save My Hero',()=>void saveOne(i)),button('Use Health Root',()=>act(i,'useHealthRoot'),!g.healthRoots||g.hero.dead));
    content.append(el('p','Power slots: LB, RB, RT, LT. Push the left stick fully to run. View/Select: Villain Merge. Autosave every 8 seconds. If your controller disconnects, reconnect the same controller. Your assignment is retained.'));
@@ -289,7 +290,7 @@ function renderPanel(i){
     for(const [items,set,verb,checked] of [[record.pieces,keep,'Keep',true],[g.inventory.items,discard,'Discard',false]])for(const item of items){const label=el('label'),check=el('input');check.type='checkbox';check.checked=checked;check.onchange=()=>{check.checked?set.add(item.uid):set.delete(item.uid);};label.append(check,document.createTextNode(`${verb} ${itemDefinition(item)?.name||item.catalogId}`));content.append(label,el('br'));}
     content.append(button('Confirm equipment choices',()=>{if(g.inventory.items.length-discard.size+keep.size>20){panelNote(i,'Choose enough equipment to discard to stay within 20 slots.');return;}void act(i,'claimMergeReward',[id,[...keep],[...discard],{confirmed:true,revision:g.legendary.revision}]);},!g.canSave()));
    }
-   for(const [id,def] of Object.entries(LEGENDARY))content.append(button(def.name+' · 3,500 Coins per hero',()=>{p.legendaryTravel={id,revisions:Object.fromEntries([...session.active].map(n=>[n,session.games[n].economy.revision]))};renderPanel(i);},g.hero.level!==99||!g.canTravel()));
+   for(const [id,def] of Object.entries(LEGENDARY))content.append(button(def.name+' · 3,500 Coins per hero',()=>{p.legendaryTravel={id,revisions:Object.fromEntries([...session.active].map(n=>[n,session.games[n].economy.revision]))};renderPanel(i);},g.hero.level<99||!g.canTravel()));
    if(p.legendaryTravel){const choice=p.legendaryTravel;content.append(el('h4','Shared arena travel — 3,500 Coins per hero'),el('p','Every active hero pays 3,500 coins after successful entry. Both heroes must meet the arena requirements. Return visits also cost coins.'),button('Confirm paid arena travel',()=>{delete p.legendaryTravel;void act(i,'enterLegendary',[choice.id,choice.revisions]);},[...session.active].some(n=>session.games[n].hero.coins<3500)),button('Cancel',()=>{delete p.legendaryTravel;renderPanel(i);}));}
    for(const [id,record] of Object.entries(g.legendary.defeated))if(record.claimed)content.append(button('Activate '+LEGENDARY[id].name,()=>act(i,'activateMergeSet',[id]),!g.treeVisit||!g.canSave()));
   }
@@ -334,7 +335,7 @@ function navigateController(i,now,managementHandled=false){
 }
 function updateHUD(){
  if(!session)return;
- for(const i of session.active){const g=session.games[i];$('name-'+i).textContent=`P${i+1} · ${g.look.name}`;$('stats-'+i).textContent=`LV ${g.hero.level} · HP ${Math.ceil(g.hero.hp)}/${g.hero.maxHp} · ${g.hero.coins} coins`;$('hp-'+i).style.width=100*g.hero.hp/g.hero.maxHp+'%';$('xp-'+i).textContent=g.hero.level===99?'MAX LEVEL':`${g.hero.xp}/${xpForLevel(g.hero.level)} XP`;powerHUD[i](g);}
+ for(const i of session.active){const g=session.games[i];$('name-'+i).textContent=`P${i+1} · ${g.look.name}`;$('stats-'+i).textContent=`LV ${g.hero.level} · HP ${Math.ceil(g.hero.hp)}/${g.hero.maxHp} · ${g.hero.coins} coins`;$('hp-'+i).style.width=100*g.hero.hp/g.hero.maxHp+'%';$('xp-'+i).textContent=g.hero.level===LEVEL_CAP?'MAX LEVEL':`${g.hero.xp}/${xpForLevel(g.hero.level)} XP`;powerHUD[i](g);}
  const g=session.games[session.leader],boss=g.arenaScene?.boss;$('boss').hidden=!boss||boss.hp<=0;if(boss)$('boss').textContent=`${boss.legendaryId?LEGENDARY[boss.legendaryId].name:BOSSES[g.regionId].name} · ${Math.ceil(boss.hp)} / ${boss.maxHp}`;
  $('interaction').textContent=[...session.active].map(i=>{const target=nearbyInteractions(session.games[i])[0];return target?`P${i+1}: ${target.label}`:'';}).filter(Boolean).join(' · ')||g.getRegion().name;
  if(+$('toast').dataset.until<performance.now())$('toast').hidden=true;

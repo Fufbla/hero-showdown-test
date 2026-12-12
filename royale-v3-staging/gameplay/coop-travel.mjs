@@ -6,7 +6,7 @@ export function sharedLegendaryTravel(session,id,revisions){
  const active=[...session.active],quotes=active.map(i=>travelQuote(session.games[i],{legendary:id}));
  if(!revisions||active.some((i,n)=>{
   const g=session.games[i],quote=quotes[n];
-  return !quote||revisions[i]!==g.economy.revision||g.hero.coins<quote.cost||g.hero.level!==99||!g.legendaryStorageReady||g.arenaScene||!g.canTravel()||!g.hero.grounded||!g.legendary.defeated[id]&&!g.powers.data.equipped.some(p=>p&&g.powers.data.levels[p]);
+  return !quote||revisions[i]!==g.economy.revision||g.hero.coins<quote.cost||g.hero.level<99||!g.legendaryStorageReady||g.arenaScene||!g.canTravel()||!g.hero.grounded||!g.legendary.defeated[id]&&!g.powers.data.equipped.some(p=>p&&g.powers.data.levels[p]);
  }))return {ok:false,error:'Every active hero needs 3,500 coins, level 99, a usable power and a current travel confirmation.'};
  const leader=session.heroes[session.leader],firstEvent=leader.game.events.length;
  const result=session.authority.command(leader.owner,leader.id,leader.commandSeq+1,'enterLegendary',[id]);

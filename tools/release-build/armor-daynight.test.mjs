@@ -9,7 +9,7 @@ import {LocalSession,captureProgress} from '../../royale/local-coop/session.mjs'
 import {COLLECTION} from '../../royale/fashion/catalog.mjs';
 import {TYPES} from '../../royale/world.mjs';
 
-const expected={10:100,20:300,30:700,40:1300,50:2200,60:3500,70:5200,80:7300,90:10000};
+const expected={10:100,20:300,30:700,40:1300,50:2200,60:3500,70:5200,80:7300,90:10000,100:13000,110:17000,120:22000};
 const sets=[...new Set(Object.values(EQUIPMENT).filter(d=>d.shop&&expected[d.level]).map(d=>d.setId))];
 function ready(level=99){const g=new Game();g.hero.level=level;g.powers.data.points=level-1;g.hero.coins=50000;assert(g.visitTree());return g;}
 for(const [level,price] of Object.entries(expected))test(`level ${level}: every shop family quotes and deducts ${price}; ownership and bonuses survive reload`,()=>{

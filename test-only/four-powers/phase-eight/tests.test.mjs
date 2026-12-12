@@ -10,10 +10,10 @@ import {createPhaseEightSnapshot,createTestSnapshot,TEST_PREFIX} from '../review
 import {CloudProfile} from '../profile.mjs';
 import {LocalSession} from '../../../royale/local-coop/session.mjs';
 const fixture=()=>{const g=new Game({save:createPhaseEightSnapshot()});g.started=true;return g;};
-test('Phase 8 advances enemy and boss strength without increasing hero cap',()=>{
+test('Phase 8 advances enemy and boss strength with level 100–120 opponents',()=>{
  assert.deepEqual(WORLD_REGIONS.map(r=>r.id),[1,2,3,4,5,6,7,8]);
  const prior=Object.values(TYPES).filter(t=>t.region===7);
- for(const t of Object.values(TYPES).filter(t=>t.region===8)){assert.equal(t.level,99);assert.ok(t.hp>Math.max(...prior.map(t=>t.hp)));assert.ok(t.damage>Math.max(...prior.map(t=>t.damage)));}
+ for(const t of Object.values(TYPES).filter(t=>t.region===8)){assert.ok([100,110,120].includes(t.level));assert.ok(t.hp>Math.max(...prior.map(t=>t.hp)));assert.ok(t.damage>Math.max(...prior.map(t=>t.damage)));}
  assert.equal(BOSSES[8].hp,BOSSES[7].hp*1.5);assert.ok(BOSSES[8].damage>BOSSES[7].damage);assert.ok(BOSSES[8].speed>BOSSES[7].speed);
 });
 test('Fresh hero starts fully healed in Phase 8 with four upgraded powers',()=>{

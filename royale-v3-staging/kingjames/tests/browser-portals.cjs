@@ -13,7 +13,7 @@ module.exports=async frame=>{
   for(let board=0;board<1;board++){
    const g=new Game();g.loadRegion(r.id);const camp=regionCamps(r.id)[board];g.hero.x=camp.x+90;g.hero.y=600;g.hero.coins=10000;
    const snapshot=g.save();c.clearRect(0,0,960,720);c.save();c.translate(-(camp.x-150),0);worldLandmarks(c,g,camp.x-150,960);c.restore();if(snapshot!==g.save())throw Error('Rendering mutated saved game');pixels.add(fingerprint());
-   for(const side of [-1,1]){g.loadRegion(r.id);g.hero.x=camp.x+90+side*40;g.hero.y=600;g.combatTimer=0;const coins=g.hero.coins,destination=r.id===7?1:r.id+1,cost=[0,100,200,300,800,1200,2500,3500][destination];if(g.portalTravel(destination))throw Error('Legacy free portal bypass');if(!g.portalTravel(destination,g.economy.revision)||g.hero.coins!==coins-cost)throw Error('Paid portal failed');}
+   for(const side of [-1,1]){g.loadRegion(r.id);g.hero.x=camp.x+90+side*40;g.hero.y=600;g.combatTimer=0;const coins=g.hero.coins,destination=r.id===8?1:r.id+1,cost=[0,100,200,300,800,1200,2500,3500,3500][destination];if(g.portalTravel(destination))throw Error('Legacy free portal bypass');if(!g.portalTravel(destination,g.economy.revision)||g.hero.coins!==coins-cost)throw Error('Paid portal failed');}
    visited.push(r.id+':'+board);
   }
   const g=new Game();g.loadRegion(r.id);g.hero.x=5840;g.hero.grounded=true;
@@ -26,5 +26,5 @@ module.exports=async frame=>{
  c.clearRect(0,0,960,720);drawPortal(c,480,600,1,0,'REGION PORTAL');const before=fingerprint();await new Promise(r=>setTimeout(r,150));c.clearRect(0,0,960,720);drawPortal(c,480,600,1,0,'REGION PORTAL');if(before===fingerprint())throw Error('Vortex froze with simulation paused');
  return {visited:visited.length,legendaryExits:LEGENDARY_IDS.length,uniqueBoards:pixels.size,status:portalStatus(),renderChecksMs:performance.now()-start};
  });
- assert.equal(result.visited,7);assert.equal(result.legendaryExits,8);assert.ok(result.uniqueBoards>=7);assert.equal(result.status.ready,true);assert.ok(result.status.cache<=4);console.log('Portal browser checks',result);return result;
+ assert.equal(result.visited,8);assert.equal(result.legendaryExits,8);assert.ok(result.uniqueBoards>=8);assert.equal(result.status.ready,true);assert.ok(result.status.cache<=4);console.log('Portal browser checks',result);return result;
 };

@@ -1,3 +1,4 @@
+import {LEVEL_CAP} from './progression.mjs';
 import {regularMonsterDamage} from './combat-tuning.mjs';
 import {matchingFlightBonus,refreshFlightEffect} from './flight-armor.mjs';
 import {matchingAgilityBonus,refreshAgilityEffect} from './agility-armor.mjs';
@@ -32,8 +33,8 @@ export const journeyMethods={
   clock(){return worldClock(this.world.clockReference,this.now(),this.regionId);},
   refreshEquipment(){
     this._outfitInventory = null;
-    const earned=equipmentBonuses(this.inventory,this.hero?.level||99),base=this.baseEquipment;
-    const active=matchingMerge(this.inventory,this.hero?.level||99);if(this.legendary.active!==active)this.cancelMergeEffects();this.legendary.active=active;if(this.powers)this.powers.mergeEntitlement=mergeEntitlement(active);
+    const earned=equipmentBonuses(this.inventory,this.hero?.level||LEVEL_CAP),base=this.baseEquipment;
+    const active=matchingMerge(this.inventory,this.hero?.level||LEVEL_CAP);if(this.legendary.active!==active)this.cancelMergeEffects();this.legendary.active=active;if(this.powers)this.powers.mergeEntitlement=mergeEntitlement(active);
     const previousSuperKickBonus=this.equipment?.superKickLevels||0;
     const previousWhirlwindBonus=this.equipment?.whirlwindLevels||0;
     const previousStrengthBonus=this.equipment?.strengthLevels||0;
@@ -105,12 +106,12 @@ export const journeyMethods={
     this.retireItem(uid);this.recordEconomy('reward');this.inventory.items.splice(index,1,this.inventory.pending.shift());this.refreshEquipment();return true;
   },
   gainXP(amount){
-    const h=this.hero;if(!Number.isFinite(amount)||amount<=0||h.level>=99)return;
+    const h=this.hero;if(!Number.isFinite(amount)||amount<=0||h.level>=LEVEL_CAP)return;
     h.xp+=Math.floor(amount);
-    while(h.level<99&&h.xp>=xpForLevel(h.level)){
+    while(h.level<LEVEL_CAP&&h.xp>=xpForLevel(h.level)){
       h.xp-=xpForLevel(h.level);h.level++;h.maxHp=maximumHP(h.level);h.hp=h.maxHp;this.powers.data.points++;this.emit('level',{level:h.level});
     }
-    if(h.level===99)h.xp=0;
+    if(h.level===LEVEL_CAP)h.xp=0;
   },
   reward(e){
     if(e.rewarded||!Number.isFinite(e.hp)||e.hp>0||e.state!=='dead')return;e.rewarded=true;
