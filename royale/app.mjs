@@ -491,9 +491,12 @@ function updateHud() {
   if (snapshot !== lastHud) {
     lastHud = snapshot; $('hero-name').textContent = game.look.name; $('level').textContent = h.level; $('coins').textContent = h.coins.toLocaleString();
     $('hp-fill').style.width = `${100 * h.hp / h.maxHp}%`; $('hp-text').textContent = `${Math.ceil(h.hp)} / ${h.maxHp}`;
-    $('xp-fill').style.width = h.level === LEVEL_CAP ? '100%' : `${100 * h.xp / xpForLevel(h.level)}%`;
-    const xpLabel=n=>n>=10000?`${(n/1000).toFixed(n<100000?1:0)}k`:String(n);
-    $('xp-text').textContent = h.level === LEVEL_CAP ? 'MAX LEVEL' : `${xpLabel(h.xp)} / ${xpLabel(xpForLevel(h.level))} XP`;$('xp-text').title=h.level===LEVEL_CAP?'MAX LEVEL':`${h.xp} / ${xpForLevel(h.level)} XP`;
+    // Display every point, even when one small reward barely moves the bar.
+    const nextXP = h.level === LEVEL_CAP ? 0 : xpForLevel(h.level);
+    $('xp-fill').style.width = nextXP ? `${100 * h.xp / nextXP}%` : '100%';
+    const xpText = $('xp-text');
+    xpText.textContent = nextXP ? `${h.xp}/${nextXP} XP` : 'MAX LEVEL';
+    xpText.title = xpText.textContent;
     const cleared = game.kills >= 6 && game.species.size >= 3;
     $('mission-title').textContent = cleared ? (game.reachedEnd ? 'A hero on the horizon' : 'Follow the coast to the lighthouse') : "Meet the coast's troublemakers";
     $('mission-progress').textContent = cleared ? (game.reachedEnd ? 'Patrol complete · Keep exploring and training' : 'Reach Lighthouse Point at the end of the trail') : `${Math.min(6, game.kills)} / 6 monsters · ${game.species.size} / 3 types discovered`;

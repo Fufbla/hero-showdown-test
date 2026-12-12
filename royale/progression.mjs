@@ -1,10 +1,13 @@
 export {LEVEL_CAP, PROGRESSION, xpForLevel, maximumHP} from '../royale-v3-staging/levels.mjs';
 export function xpMultiplier(heroLevel,monsterLevel){
   const gap=heroLevel-monsterLevel;
-  return gap<=3?1:gap<=6?.75:gap<=10?.35:gap<=15?.1:0;
+  return gap<=3?1:gap<=6?.75:gap<=10?.35:.1;
 }
-// Restore the pre-balance kill rewards without changing saved XP, thresholds or Power Points.
-export const monsterXP=(base,heroLevel,monsterLevel)=>Math.max(0,Math.floor(base*xpMultiplier(heroLevel,monsterLevel)));
+// Keep weaker enemies worthwhile without turning zero-reward helpers into XP sources.
+export function monsterXP(base,heroLevel,monsterLevel){
+  if(!Number.isFinite(base)||base<=0)return 0;
+  return Math.max(1,Math.floor(base*xpMultiplier(heroLevel,monsterLevel)));
+}
 export const CLOCK=Object.freeze({day:30*60*1000,night:10*60*1000});
 export function worldClock(reference,now=Date.now(),region=1){
   // Every region shares the existing epoch and 30-minute day / 10-minute night.

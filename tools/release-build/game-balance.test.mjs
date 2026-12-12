@@ -3,7 +3,7 @@ import {powerStats as fireballStats} from '../../royale/powers.mjs';
 import assert from 'node:assert/strict';
 import {Game,STEP,decodeSave} from '../../royale/core.mjs';
 import {HIT_GRACE,regularMonsterDamage,damageToEnemy} from '../../royale/combat-tuning.mjs';
-import {maximumHP,monsterXP,xpForLevel,PROGRESSION} from '../../royale/progression.mjs';
+import {LEVEL_CAP,maximumHP,monsterXP,xpForLevel,PROGRESSION} from '../../royale/progression.mjs';
 import {TYPES} from '../../royale/world.mjs';
 import {LocalSession,captureProgress} from '../../royale/local-coop/session.mjs';
 import {fixture,pressure,active,offense} from './game-balance-audit.mjs';
@@ -76,11 +76,34 @@ test('progression has no threshold migration and preserves every old level, XP a
   assert.deepEqual(restored.powers.data.levels,saved.powers.levels);assert.deepEqual(restored.look,saved.look);
  }
 });
-test('kill rewards match the pre-balance progression across every hero and monster level',()=>{
- for(let hero=1;hero<=99;hero++)for(let enemy=1;enemy<=99;enemy++){
-  const gap=hero-enemy,multiplier=gap<=3?1:gap<=6?.75:gap<=10?.35:gap<=15?.1:0;
-  for(const base of [13,125,1000,5000])assert.equal(monsterXP(base,hero,enemy),Math.floor(base*multiplier));
+test('positive solo rewards stop tapering at 10% and never round to zero',()=>{
+ for(let hero=1;hero<LEVEL_CAP;hero++)for(let enemy=1;enemy<=LEVEL_CAP;enemy++){
+  const gap=hero-enemy,multiplier=gap<=3?1:gap<=6?.75:gap<=10?.35:.1;
+  for(const base of [1,13,125,1000,5000]){
+   assert.equal(monsterXP(base,hero,enemy),Math.max(1,Math.floor(base*multiplier)));
+  }
  }
+ assert.equal(monsterXP(0,119,1),0);
+});
+test('one low-level kill can finish the last level exactly once',()=>{
+ const g=new Game(),h=g.hero;
+ h.level=LEVEL_CAP-1;h.xp=xpForLevel(h.level)-1;
+ const points=g.powers.data.points;
+ const [first,second]=g.enemies.filter(e=>e.type==='bottle');
+ for(const e of [first,first,second]){
+  Object.assign(e,{state:'dead',hp:0});g.reward(e);
+ }
+ assert.deepEqual(g.drain().filter(e=>e.type==='reward').map(e=>e.xp),[1,0]);
+ assert.equal(h.level,LEVEL_CAP);assert.equal(h.xp,0);
+ assert.equal(g.powers.data.points,points+1);
+});
+test('two high-level local heroes still share the full XP of a weak monster',()=>{
+ const profiles=[0,1].map(i=>({identity:'weak-xp-'+i,slots:[{slot_number:1,snapshot:captureProgress(new Game())}],async save(){}}));
+ const s=new LocalSession(profiles.map(profile=>({profile,slot:1})));
+ const [a,b]=s.games;a.hero.level=99;b.hero.level=119;
+ const foe=a.enemies.find(e=>e.type==='bottle');
+ Object.assign(foe,{state:'dead',hp:0});s.authority.reward(s.heroes[0],foe);
+ assert.deepEqual([a.hero.xp,b.hero.xp],[7,7]);
 });
 test('restored solo kill XP crosses a level threshold and grants the existing Power Point',()=>{
  const g=fixture(66,'wisp'),e=g.enemies[0],points=g.powers.data.points;
