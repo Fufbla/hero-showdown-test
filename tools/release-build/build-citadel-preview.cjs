@@ -24,7 +24,9 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
  const root='_preview/public',site=root+'/hero-showdown-test',app=site+'/royale';
  fs.mkdirSync('_preview/.openai',{recursive:true});
  fs.writeFileSync('_preview/.openai/hosting.json',JSON.stringify({static:{directory:'public'}}));
- for(const dir of ['royale','royale-v3-staging','assets'])fs.cpSync('_site/'+dir,site+'/'+dir,{recursive:true,force:true});
+ for(const dir of ['royale','royale-v3-staging'])fs.cpSync('_site/'+dir,site+'/'+dir,{recursive:true,force:true});
+ fs.mkdirSync(site+'/assets/animation',{recursive:true});
+ fs.copyFileSync('_site/assets/animation/motion-core.js',site+'/assets/animation/motion-core.js');
  fs.copyFileSync(__dirname+'/citadel-preview.html',root+'/index.html');
  const isolated=s=>s.replaceAll('healthia.royale.','hr120-preview:healthia.royale.').replace(/https:\/\/[a-z0-9]+\.supabase\.co/g,'https://preview.invalid');
  const cfg=app+'/local-coop/config.json';
