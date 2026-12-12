@@ -179,3 +179,29 @@ test('Fancy Costume saves retain authentication, origin, revision and paid-owner
 test('actual account-save handler accepts Phase 8 victory and claim, rejects reopening and preserves other slots',async()=>{
  const g=new Game();g.hero.level=99;g.loadRegion(8);const before=migratePowerSnapshot(snapshot(g)),service=backend(before),other=clone(service.other);assert(g.enterBoss());for(const e of g.enemies){e.hp=0;e.state='dead';}assert(g.completeBoss());const victory=await service.request({action:'save',slot:1,revision:7,snapshot:snapshot(g)});assert.equal(victory.status,200,JSON.stringify(await victory.json()));assert(g.claimChest());const claimed=snapshot(g);assert.equal(claimed.coins,3500);const claim=await service.request({action:'save',slot:1,revision:8,snapshot:claimed});assert.equal(claim.status,200,JSON.stringify(await claim.json()));const bad=clone(claimed);bad.bossProgress.records[8].chest.state='available';const reopen=await service.request({action:'save',slot:1,revision:9,snapshot:bad});assert.equal(reopen.status,409);assert.equal(service.writes(),2);assert.deepEqual(service.other,other);assert(decodeSave(JSON.stringify(service.row.snapshot)));
 });
+
+test('cloud handler saves former cap through 120, rejects stale or invalid levels and restores reset points',async()=>{
+ const {adventurer}=await import('../../../tools/release-build/citadel-trials.mjs');
+ const {xpForLevel}=await import('../../core.mjs');
+ const g=adventurer(99,{set:'vanguard-ordinary'});transact(g,'purchase');transact(g,'equip');
+ const before=migratePowerSnapshot(snapshot(g)),service=backend(before),other=clone(service.other);
+ let revision=7;
+ for(const [amount,level]of [[xpForLevel(99)+11,100],[10000000,120]]){
+  g.gainXP(amount);
+  const body={action:'save',slot:1,revision:revision++,snapshot:snapshot(g)};
+  const r=await service.request(body);assert.equal(r.status,200,JSON.stringify(await r.json()));
+  assert.equal((await service.request(body)).status,409);
+  const restored=(await (await service.request({action:'slots'})).json()).slots[0];
+  assert.equal(restored.revision,revision);
+  assert.equal(restored.snapshot.level,level);assert.equal(restored.snapshot.xp,level===120?0:11);
+  for(const key of ['cosmetics','inventory','coins','bossProgress'])assert.deepEqual(restored.snapshot[key],before[key]);
+  assert.deepEqual(restored.snapshot.world,body.snapshot.world);
+  assert(decodeSave(JSON.stringify(restored.snapshot)));
+ }
+ const body={action:'save',revision,slot:1,snapshot:snapshot(g)};
+ for(const bad of [{level:121},{xp:1}])assert.equal((await service.request({...body,snapshot:{...body.snapshot,...bad}})).status,409);
+ const reset=await service.request({...body,action:'reset-powers',confirmed:true});
+ assert.equal(reset.status,200,JSON.stringify(await reset.json()));
+ assert.equal(service.row.snapshot.powers.points,119);assert.equal(service.row.snapshot.coins,before.coins-1000);
+ assert.deepEqual(service.row.snapshot.inventory,before.inventory);assert.deepEqual(service.other,other);assert.equal(service.writes(),3);
+});

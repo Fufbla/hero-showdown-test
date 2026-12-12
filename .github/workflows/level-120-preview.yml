@@ -15,89 +15,16 @@ jobs:
       - run: npm ci --prefix tools/release-build
       - run: npm install --no-save --no-package-lock @napi-rs/canvas@0.1.100 playwright@1.56.1
       - run: node tools/build-royale-release.cjs
-      - name: Prepare assets for private offline preview
-        run: |
-          tar czf dependencies.tgz node_modules tools/release-build/node_modules
-          cd _site
-          tar czf - royale royale-v3-staging assets/animation/motion-core.js | split -b 40M -d - ../part-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: dependencies
-          path: dependencies.tgz
-          retention-days: 1
-      - uses: actions/upload-artifact@v4
-        with:
-          name: part-00
-          path: part-00
-          if-no-files-found: ignore
-          retention-days: 1
-      - uses: actions/upload-artifact@v4
-        with:
-          name: part-01
-          path: part-01
-          if-no-files-found: ignore
-          retention-days: 1
-      - uses: actions/upload-artifact@v4
-        with:
-          name: part-02
-          path: part-02
-          if-no-files-found: ignore
-          retention-days: 1
-      - uses: actions/upload-artifact@v4
-        with:
-          name: part-03
-          path: part-03
-          if-no-files-found: ignore
-          retention-days: 1
-      - uses: actions/upload-artifact@v4
-        with:
-          name: part-04
-          path: part-04
-          if-no-files-found: ignore
-          retention-days: 1
-      - uses: actions/upload-artifact@v4
-        with:
-          name: part-05
-          path: part-05
-          if-no-files-found: ignore
-          retention-days: 1
-      - uses: actions/upload-artifact@v4
-        with:
-          name: part-06
-          path: part-06
-          if-no-files-found: ignore
-          retention-days: 1
-      - uses: actions/upload-artifact@v4
-        with:
-          name: part-07
-          path: part-07
-          if-no-files-found: ignore
-          retention-days: 1
-      - uses: actions/upload-artifact@v4
-        with:
-          name: part-08
-          path: part-08
-          if-no-files-found: ignore
-          retention-days: 1
-      - uses: actions/upload-artifact@v4
-        with:
-          name: part-09
-          path: part-09
-          if-no-files-found: ignore
-          retention-days: 1
-      - uses: actions/upload-artifact@v4
-        with:
-          name: part-10
-          path: part-10
-          if-no-files-found: ignore
-          retention-days: 1
-      - uses: actions/upload-artifact@v4
-        with:
-          name: part-11
-          path: part-11
-          if-no-files-found: ignore
-          retention-days: 1
       - run: node tools/release-build/check.cjs
       - run: node --import ./test-only/four-powers/register.mjs --test test-only/four-powers/phase-eight/tests.test.mjs test-only/four-powers/tests.test.mjs test-only/four-powers/site-entry.test.mjs test-only/four-powers/visual.test.mjs
       - run: npx playwright install --with-deps chromium
-      - run: node tools/release-build/phase-eight-browser.cjs
+      - name: Isolated browser regressions
+        env:
+          ROYALE_COOP_URL: http://127.0.0.1:8174/hero-showdown-test/royale/local-coop/
+        run: |
+          mkdir -p /tmp/coop-site
+          ln -s "$PWD/_site" /tmp/coop-site/hero-showdown-test
+          python3 -m http.server 8174 --directory /tmp/coop-site >/tmp/coop-server.log 2>&1 &
+          node test-only/four-powers/phase-eight/browser.cjs
+          node tools/release-build/phase-eight-browser.cjs
+          node tools/release-build/local-coop-browser.cjs

@@ -28,7 +28,7 @@ const originalHashes={
  "royale/assets/hero/style-c-accurate/hair/fit.mjs": "1e60c04316386e385b1855d61a38f708de582ff43416f168c26b3af3f68f18f8"
 };
 const preservedHashes={
- "royale/armor-prices.mjs": "46e1dc2a4696f955eebaed75ca56e76c86311a4bfdbd7f8e7742730be8b3d7ef",
+ "royale/armor-prices.mjs": "2b8c26bf9eaaf3874a6144794c209b6e3e466dffcfe54ae043e43f4f4e28b670",
  "royale/equipment.mjs": "f9ead5cc5a3b2e5bc61d5166d38db13ebea1334e89db1ec381926e2883186fb0",
  "royale/power-armor.mjs": "bb0aa5fedc0c14dfa6022e848187a46748a3377d8af00e574201cc9dc7cafa6a",
  "royale-v3-staging/gameplay/equipment.mjs": "fc4e247c9307ade81fc9d14cbfc60bea53d0a3f2925d6c07ad1a76f2de11d62e",

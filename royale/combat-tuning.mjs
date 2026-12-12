@@ -21,7 +21,9 @@ export function levelDamageFactor(attackerLevel,defenderLevel){
 }
 export function damageToEnemy(amount,heroLevel,enemy){
  const level=Number.isFinite(enemy.level)?enemy.level:heroLevel;
- const armor=enemy.boss||enemy.legendary||enemy.summoned?1:monsterArmor(level);
+ // The Sovereign keeps its 126k HP and telegraphs, but resists burst finishes.
+ const armor=enemy.boss&&enemy.region===8&&!enemy.legendary?1.25:
+   enemy.boss||enemy.legendary||enemy.summoned?1:monsterArmor(level);
  return amount*levelDamageFactor(heroLevel,level)/armor;
 }
 export function damageToHero(amount,heroLevel,source){
