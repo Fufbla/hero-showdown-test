@@ -59,7 +59,7 @@ test('A saved review-level reduction supports the normal durable upgrade transac
 test('Fresh test hero has 88 points, can max all four normally, and can refund for another level-by-level pass',()=>{
  const game=fixture(),before=JSON.parse(game.save());
  assert.equal(game.hero.level,99);assert.equal(game.powers.data.points,88);
- assert.ok(POWER_IDS.every(id=>game.powers.data.levels[id]===1));
+ for(const id of POWER_IDS)assert.equal(game.powers.data.levels[id],id==='niixxii'?0:1,id);
  game.treeVisit=true;game.paused=true;game.combatTimer=0;
  for(const id of ['strength','superKick','animalAllies','seismicSmash'])for(let level=2;level<=20;level++){
   assert.ok(game.upgradePower(id).ok);assert.equal(game.powers.data.levels[id],level);

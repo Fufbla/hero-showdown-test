@@ -16,10 +16,12 @@ export function requireTestAccount(){
   throw Error('Enter the isolated test code to continue.');
  }
 }
+// Keep the original 88-point sandbox budget. Niixxii is learned at the tree.
+const startingLevels=()=>Object.fromEntries(POWER_IDS.map(id=>[id,id==='niixxii'?0:1]));
 export function createTestSnapshot(player=0){
  const game=new Game({look:{...styleCDefault(player?'female':'male'),name:player?'Power Test Two':'Power Test Hero'}});
  const snapshot=JSON.parse(game.save());snapshot.level=99;snapshot.xp=0;
- snapshot.powers=normalizePowers({levels:Object.fromEntries(POWER_IDS.map(id=>[id,1])),equipped:['strength','animalAllies','seismicSmash']},99);
+ snapshot.powers=normalizePowers({levels:startingLevels(),equipped:['strength','animalAllies','seismicSmash']},99);
  snapshot.hp=10000;const valid=decodeSave(JSON.stringify(snapshot));if(!valid)throw Error('Test hero failed save validation');return valid;
 }
 export function createPhaseEightSnapshot(player=0){
@@ -40,7 +42,7 @@ export function setReviewLevel(game,id,level,slot=0){
  return next;
 }
 export function resetTestSkillPoints(game){
- const data=normalizePowers({...game.powers.data,levels:Object.fromEntries(POWER_IDS.map(id=>[id,1])),recovery:{}},game.hero.level);
+ const data=normalizePowers({...game.powers.data,levels:startingLevels(),equipped:game.powers.data.equipped.map(id=>id==='niixxii'?null:id),recovery:{} },game.hero.level);
  if(!data)throw Error('The test hero could not reset its skill points.');
  game.powers.cancelEffects();game.hero.attack=null;game.powers.data=data;
  for(const id of POWER_IDS)game.powers.cooldowns[id]=0;
@@ -67,7 +69,7 @@ function controls(getGame,{changed=()=>{},practice=()=>{}}={}){
  apply.type=targets.type='button';apply.onclick=async()=>{const game=getGame(),before=structuredClone(game?.powers.data);apply.disabled=true;try{setReviewLevel(game,power.value,+level.value,+slot.value);await changed();status.textContent=POWERS[power.value].name+' set to level '+level.value+'. Test hero only.';}catch(e){if(before)game.powers.data=before;status.textContent=e.message;}finally{apply.disabled=false;}};
  targets.onclick=()=>{try{practice();status.textContent='Six targets placed at measured distances. The farthest is outside the largest shockwave.';}catch(e){status.textContent=e.message;}};
  const reset=el('button','Reset test skill points');reset.type='button';
- reset.onclick=async()=>{const game=getGame(),before=structuredClone(game?.powers.data);reset.disabled=true;try{const data=resetTestSkillPoints(game);await changed();status.textContent='All test powers are level 1. '+data.points+' skill points available to spend again.';}catch(e){if(before)game.powers.data=before;status.textContent=e.message;}finally{reset.disabled=false;}};
+ reset.onclick=async()=>{const game=getGame(),before=structuredClone(game?.powers.data);reset.disabled=true;try{const data=resetTestSkillPoints(game);await changed();status.textContent='Original skills reset to level 1. '+data.points+' skill points available to spend again.';}catch(e){if(before)game.powers.data=before;status.textContent=e.message;}finally{reset.disabled=false;}};
  box.append(el('p','Upgrade your test powers normally, or reset to level 1 and test again.'),power,level,slot,apply,targets,reset,status);return box;
 }
 export function installSolo(api){
