@@ -3,14 +3,14 @@ import {def,byKey,keyOf,mix,clamp,origin,cast} from './encounters.mjs';
 import {atlas} from './atlas.mjs';
 const pi=Math.PI,tau=2*pi,white='#fffcdf',black='#130f23';
 const sheets=new Map();
-export const sheetURL=k=>new URL(k==='8'?'../phase-eight/assets/sovereign.png':'../../royale-v3-staging/bosses/assets/'+atlas[k][0]+'.png',import.meta.url);
+export const sheetURL=k=>new URL(k==='8'?'../phase-eight/assets/sovereign.png?v=1':'../../royale-v3-staging/bosses/assets/'+atlas[k][0]+'.png',import.meta.url);
 export function preloadChampion(b){
  const k=keyOf(b);if(sheets.has(k))return sheets.get(k).ready;
  if(typeof Image==='undefined')return;
  const img=new Image(),item={img};sheets.set(k,item);
  if(sheets.size>2)sheets.delete(sheets.keys().next().value);
  item.ready=new Promise((resolve,reject)=>{img.onload=()=>prepareFX().then(()=>{item.loaded=true;resolve(img)},reject);img.onerror=()=>{
-   if(!item.retried){item.retried=true;img.src=sheetURL(k).href+'?retry=1';return}
+   if(!item.retried){item.retried=true;img.src=sheetURL(k).href+(k==='8'?'&':'?')+'retry=1';return}
    if(sheets.get(k)===item)sheets.delete(k);
    if(typeof document!=='undefined'&&!document.querySelector('#stage')&&!document.querySelector('#art-retry')){
     const el=document.createElement('button');el.id='art-retry';el.textContent='Boss artwork unavailable · Retry';
