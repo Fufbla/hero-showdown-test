@@ -1,3 +1,4 @@
+import {playCue} from '../encounters/performance.mjs';
 import {GameAudio as EffectsAudio,musicScene} from '../audio.mjs?media-base=1';
 import {getSoundtrack} from './controller.mjs';
 export {musicScene};
@@ -23,6 +24,9 @@ export class GameAudio extends EffectsAudio {
  mute(){this.track?.toggle();}
  stopMusic(){}
  update(){if(this.track?.context&&!this.effectsBus)void this.enable().catch(()=>{});}
- effect(type){super.effect(type);if(this.enabled)this.track?.duck(type);}
+ effect(type,event){
+  if(event?.kit){
+   if(this.enabled&&this.context?.state==='running')playCue(this.context,this.effectsBus,event);
+  }else super.effect(type);if(this.enabled)this.track?.duck(type);}
  destroy(){this.cleanup?.();for(const voice of this.voices){try{voice.stop();}catch{}}this.voices.clear();this.effectsBus?.disconnect();}
 }

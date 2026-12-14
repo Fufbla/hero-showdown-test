@@ -1,3 +1,4 @@
+import {drawGround} from '../../royale/encounters/performance.mjs';
 // Staging economy UI v1.
 import {drawPortal} from './runtime.mjs?v=economy-1';
 import {LOOT} from '../../royale/progression.mjs';
@@ -12,7 +13,7 @@ const node=(tag,text,className='')=>{const n=document.createElement(tag);n.textC
 export function updateBossHud(game,visible){
   const scene=game.arenaScene,bar=$('boss-hud');bar.hidden=!scene||!visible||!!(scene.legendary&&scene.cleared);if(!scene)return;
   const b=scene.boss,def=scene.legendary?LEGENDARY[scene.legendary]:BOSSES[scene.region];
-  $('boss-name').textContent=def.name+' · Lv '+b.level;
+  $('boss-name').textContent=def.name+' · Lv '+b.level+' · P'+b.phase;
   bar.dataset.phase=b.phase;
   $('boss-health-fill').style.width=`${100*b.hp/b.maxHp}%`;
   $('boss-health').setAttribute('aria-valuenow',String(Math.ceil(b.hp)));
@@ -33,7 +34,7 @@ export function drawArena(c,g){
   if(!g.arenaScene)return;
   c.save();c.textAlign='center';c.font='bold 17px system-ui';c.fillStyle='#fff1c4';c.fillText('← EXIT ARENA',205,410);c.font='11px system-ui';c.fillText('Walk left to retreat',210,426);
   drawPortal(c,ARENA.left,ARENA.floor,g.regionId,g.time,g.arenaScene.cleared?'RETURN TO REGION':'RETREAT · WALK LEFT',g,g.arenaScene.cleared?'return':'regular');
-  drawBossAttackFX(c,g);
+  drawGround(c,g.arenaScene.boss,g.time);
   c.setLineDash([]);
   const chest=!g.arenaScene.legendary&&g.arenaScene.cleared&&g.bossProgress.records[g.regionId]?.chest;
   if(chest){const x=ARENA.chestX,y=ARENA.floor;drawRewardChest(c,x,y,{progress:chest.state==='claimed'?1:0,time:g.time});if(g.availableChest()){c.font='bold 12px system-ui';c.fillStyle='#fff1c4';c.fillText('E · VIEW TREASURE',x,y-100);}}

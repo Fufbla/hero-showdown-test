@@ -1,3 +1,4 @@
+import {championReady,preloadChampion} from '../../royale/encounters/performance.mjs';
 import {LEVEL_CAP} from '../levels.mjs';
 import {returnToWelcome} from '../../royale/welcome/navigation.mjs';
 // Staging economy UI v1.
@@ -340,7 +341,7 @@ function navigateController(i,now,managementHandled=false){
 function updateHUD(){
  if(!session)return;
  for(const i of session.active){const g=session.games[i];$('name-'+i).textContent=`P${i+1} · ${g.look.name}`;$('stats-'+i).textContent=`LV ${g.hero.level} · HP ${Math.ceil(g.hero.hp)}/${g.hero.maxHp} · ${g.hero.coins} coins`;$('hp-'+i).style.width=100*g.hero.hp/g.hero.maxHp+'%';$('xp-'+i).textContent=g.hero.level===LEVEL_CAP?'MAX LEVEL':`${g.hero.xp}/${xpForLevel(g.hero.level)} XP`;powerHUD[i](g);}
- const g=session.games[session.leader],boss=g.arenaScene?.boss;$('boss').hidden=!boss||boss.hp<=0;if(boss)$('boss').textContent=`${boss.legendaryId?LEGENDARY[boss.legendaryId].name:BOSSES[g.regionId].name} · ${Math.ceil(boss.hp)} / ${boss.maxHp}`;
+ const g=session.games[session.leader],boss=g.arenaScene?.boss;$('boss').hidden=!boss||boss.hp<=0;if(boss)$('boss').textContent=`${boss.legendaryId?LEGENDARY[boss.legendaryId].name:BOSSES[g.regionId].name} · ${Math.ceil(boss.hp)} / ${boss.maxHp} · P${boss.phase}`;
  $('interaction').textContent=[...session.active].map(i=>{const target=nearbyInteractions(session.games[i])[0];return target?`P${i+1}: ${target.label}`:'';}).filter(Boolean).join(' · ')||g.getRegion().name;
  if(+$('toast').dataset.until<performance.now())$('toast').hidden=true;
 }
@@ -352,7 +353,7 @@ function drawFollower(g,dt,alpha){
 }
 function events(){
  for(const i of session.active){const g=session.games[i];for(const event of g.drain()){
-  renderer.event(event);audio.effect(event.type);
+  renderer.event(event);audio.effect(event.type,event);
   if(event.type==='tree'){session.command(i,'visitTree');players[i].tab='powers';openMenu();}
   if(['world-portal','chest-preview'].includes(event.type)){players[i].tab=event.type==='chest-preview'?'gear':'travel';players[i].portal=event.type==='world-portal';openMenu();}
   if(event.message)toast(`P${i+1}: ${event.message}`);
@@ -365,8 +366,8 @@ function frame(now){
  const wall=Math.max(0,(now-last)/1000),elapsed=Math.min(.1,wall);last=now;const begun=performance.now();input.poll();refreshControllers(now);const managementHandled=manager.poll(now);for(let i=0;i<2;i++)navigateController(i,now,managementHandled);
  if(session&&!document.hidden){
   session.expireLoot();let g=session.games[session.leader],artPending=false;
-  for(const enemy of g.enemies)if(enemy.boss||enemy.legendaryHelper)renderer.bossArt.step(enemy,g.time,elapsed,g.hero.x);
-  if(g.arenaScene&&!renderer.bossArt.ready)artPending=true;
+  for(const enemy of g.enemies)if(enemy.boss)preloadChampion(enemy);else if(enemy.legendaryHelper)renderer.bossArt.step(enemy,g.time,elapsed,g.hero.x);
+  if(g.arenaScene&&!championReady(g.arenaScene.boss))artPending=true;
   const simStart=performance.now();
   if(!session.paused&&!artPending){accumulator+=elapsed;while(accumulator>=STEP&&!session.paused){session.step([input.sample(0),input.sample(1)],{x:renderer.camera,y:renderer.cameraY,width:renderer.width,height:renderer.height});accumulator-=STEP;events();}}else accumulator=0;
   const simMs=performance.now()-simStart;let drawMs=0,drawn=false;

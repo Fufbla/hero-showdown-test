@@ -1,12 +1,13 @@
+import {stepFight,resetAttack,bossDamage} from './encounters/combat.mjs';
 import {syncHost,saveExitPoint} from './niixxii.mjs';
 import {BASIC_GROWTH,HIT_GRACE,damageToEnemy,damageToHero} from './combat-tuning.mjs';
 import {normalizeLoot,expireLoot,nearbyInteractions,stepLoot,selectedInteraction,pickupLoot} from './world-loot.mjs';
 import {sharedNow} from './shared-clock.mjs';
-import { legendaryMethods, stepLegendaryBoss } from './legendary-bosses.mjs';
+import { legendaryMethods } from './legendary-bosses.mjs';
 import { mergeMethods } from './merge-powers.mjs';
 import { emptyLegendary, normalizeLegendary, normalizeLegendaryArena } from './legendary-state.mjs';
 import { erisMethods, emptyEconomy, normalizeEconomy, normalizeSanctuary } from './eris.mjs';
-import { bossMethods, stepBoss } from './bosses.mjs';
+import { bossMethods } from './bosses.mjs';
 import { normalizeBossProgress, normalizeArena, initialBossProgress } from './boss-state.mjs';
 import { initializeJourney, journeyMethods } from './journey.mjs';
 import { advancedEnemy, stepEnemyProjectiles } from './monsters.mjs';
@@ -142,7 +143,7 @@ export class Game {
   damageEnemy(e,amount,{kind='punch',knock=0,face=this.hero.face,stagger=true}={}){
     if(e.possessed||e.state==='dead'||e.protection>0||!Number.isFinite(amount)||amount<=0)return false;
     amount=damageToEnemy(amount,this.hero.level,e);
-    if(e.legendary&&e.state==='active'&&e.attack?.shape==='barrier')amount*=.5;
+    if(e.boss)amount=bossDamage(e,amount);
     this.markCombat();e.provoked=true;e.hp=Math.max(0,e.hp-amount);e.flash=.12;
     // Visual flinch never resets an attack or recovery timer. Brief pauses have a refractory window.
     if(!isBoss(e))e.desperate=e.hp>0&&e.hp<=e.maxHp*.5;
@@ -335,7 +336,7 @@ export class Game {
     if(this.powers.active.niixxii && e.state!=='dead'){
       if(isBoss(e)){
         e.prevX=e.x;e.prevY=e.y;e.flash=Math.max(0,e.flash-dt);
-        if(e.airborne&&!e.flying){e.y=600;e.airborne=false;}
+        if(e.attack||e.traces?.length||e.dodge)resetAttack(e);
         e.state='idle';e.age=0;e.attack=null;
         this.onBossVisualStep?.(e,this.time,dt,e.x+e.face);
         return;
@@ -343,7 +344,7 @@ export class Game {
       if(e.state==='warn'||e.state==='strike'){e.state='patrol';e.age=0;}
       e.pouncing=false;
     }
-    if(isBoss(e)&&e.type.startsWith('boss-')){if(e.legendary)stepLegendaryBoss(this,e,dt);else stepBoss(this,e,dt);this.onBossVisualStep?.(e,this.time,dt,this.hero.x);return;}
+    if(isBoss(e)&&e.type.startsWith('boss-')){stepFight(this,e,dt);this.onBossVisualStep?.(e,this.time,dt,this.hero.x);return;}
     if(e.state==='dead')e.deadAge=(e.deadAge||0)+dt;
     if(e.summoned&&e.state==='dead')return;
     if(!e.lifted){e.prevX = e.x; e.prevY = e.y;}

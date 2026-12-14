@@ -48,5 +48,5 @@ export const BOSS_ATTACKS=Object.freeze({...ECLIPSE_ATTACKS,
   environment:a('Pollution fallout · move','fall',1.2,.6,1.25,1.3,{spots:3,width:120}),
   cataclysm:a('Pollution shockwaves · jump','wave',1.2,.65,1.25,1.45,{speed:360,double:true}),
 });
-export const bossPhase=ratio=>ratio>.5?1:ratio>.2?2:3;
+export {phaseAt as bossPhase} from '../../royale/encounters/combat.mjs';
 export function attackFor(b,kind){const base=BOSS_ATTACKS[kind];return {...base,kind,warning:Math.max(.65,base.warning*[1,1,.92,.85][b.phase]),recovery:base.recovery*[1,1,.88,.8][b.phase]};}

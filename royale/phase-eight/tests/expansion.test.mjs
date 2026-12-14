@@ -103,7 +103,7 @@ test('legacy Sovereign reward remains 1200 and cannot reopen, fresh reward and X
 test('real-time step simulation clears all Sovereign patterns with legal armor and powers',()=>{
  const finale=fight(120),prior=fight(120,true,7);
  assert(finale.won&&prior.won);assert(finale.seconds>prior.seconds);
- assert.equal(finale.patterns.length,4);assert(finale.waves>0);assert.equal(fight(120,false).hp,0);
+ assert.deepEqual(new Set(finale.patterns),new Set(['Moon Cleave','Returning Moon','Rift Choir','Crown Exchange','Total Eclipse']));assert(finale.waves>0);assert.equal(fight(120,false).hp,0);
 });
 
 test('every offensive power damages a level 120 Warden and retains its cooldown',()=>{

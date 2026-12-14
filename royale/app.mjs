@@ -1,3 +1,4 @@
+import {championReady,preloadChampion} from './encounters/performance.mjs';
 import {possessionTime} from './niixxii.mjs';
 import {encodeRuntime,decodeRuntime} from './multiplayer/runtime.mjs';
 import {MenuGamepad} from './menu-gamepad.mjs';
@@ -371,8 +372,8 @@ function cancelCreator(){if(editing){editing=false;setScreen('tree');erisMenu.op
 function startPatrol(continued){
   bindStyleCGame(renderer.cloth,game);
   game.legendaryStorageReady=online()||!!ledger&&store.writable;
-  game.onBossVisualStep=(boss,time,dt,x)=>renderer.bossArt.step(boss,time,dt,x);
-  if(game.arenaScene)renderer.bossArt.step(game.arenaScene.boss,game.time,0,game.hero.x);
+  game.onBossVisualStep=preloadChampion;
+  if(game.arenaScene)preloadChampion(game.arenaScene.boss);
   game.started=true;regionName='';lastHud='';renderer.camera=Math.max(0,game.hero.x-renderer.width*.37);renderer.cameraY=0;renderer.clearParticles();
   setScreen('play');persist();if(codePlay)queueMicrotask(sendCodeProgress);updateHud();if(game.pendingMergeReward())showMergeReward();else if(game.treeVisit){setScreen('tree');erisMenu.open();}else if(game.inventory.pending.length){setScreen('inventory');journeyMenu.inventory();}say(continued?'Welcome back, hero. Your patrol continues.':'Welcome to the coast! Move right to find your first Bottle Critter.',4);
 }
@@ -460,10 +461,10 @@ function handleEvents() {
     if(event.type==='loot-picked')say(event.message);
     if(event.type==='loot-full'){say(event.message);if(event.id&&game.canSave()){journeyMenu.groundReward=event.id;setScreen('inventory');journeyMenu.inventory();}}
     // Entering a boss is not a manual save. Reload restores the last saved scene.
-    if(event.type==='arena'&&game.arenaScene)renderer.bossArt.step(game.arenaScene.boss,game.time,0,game.hero.x);
+    if(event.type==='arena'&&game.arenaScene)preloadChampion(game.arenaScene.boss);
     if(event.type==='arena'||event.type==='arena-exit'){renderer.camera=Math.max(0,game.hero.x-renderer.width*.37);renderer.clearParticles();regionName='';lastHud='';}
     if(event.type==='arena-exit'&&event.reason==='retreat')say('You retreated. The encounter has reset; earned XP is kept.',4);
-    if(event.type==='boss-phase')say(`Phase ${event.phase} · watch for new attack patterns.`,3);
+
     if(event.type==='boss-wave')say(`Reinforcement wave ${event.wave} of 3 · three helpers.`,3);
     if(event.type==='boss-down')say('Boss down! Defeat every remaining helper to confirm victory.',5);
     if(event.type==='boss-victory'){persist();tone('level');say(`${event.name} defeated! +${event.coins} coins · +${event.xp} XP.${event.first?' First-victory treasure is ready.':''}`,7);}
@@ -471,7 +472,7 @@ function handleEvents() {
     if(event.type==='gate')say(event.message,6);
     if(event.type==='region'){regionName='';lastHud='';renderer.camera=Math.max(0,game.hero.x-renderer.width*.37);renderer.clearParticles();say(`${event.name} · a new path ahead.`);}
     if(event.type==='equipment'&&event.pending&&game.canSave()){setScreen('inventory');journeyMenu.inventory();$('inventory-title').focus();}
-    renderer.event(event.type === 'level' ? { ...event, x: game.hero.x, y: game.hero.y - 45 } : event); tone(event.type);
+    renderer.event(event.type === 'level' ? { ...event, x: game.hero.x, y: game.hero.y - 45 } : event); audio.effect(event.type,event);
     if (event.type === 'level') say(`Level ${event.level}! Health restored · +1 Power Point.`, 4);
     if (event.type === 'reward' && !leveled) { const notice=rewardNotice(event,game.loot); if(notice)say(notice,2.3); }
     if (event.type === 'camp') { persist(); say(`${event.name} set as your checkpoint.`); }
@@ -545,10 +546,10 @@ function updatePowers(){
     else if(b.dataset.rest)delete b.dataset.rest;
     b.hidden=special&&!merge;hudText(b.querySelector('b'),disrupted?'⊘':def?.icon||'+');hudText(b.querySelector('span'),id==='niixxii'&&active?'Exit · '+Math.ceil(remaining)+'s':id==='niixxii'&&cooldown?b.dataset.rest:def?.name||'Empty slot');hudText(b.querySelector('kbd'),input.controls.keys[`power${i}`][0].replace('Digit','').replace('Key',''));
     b.classList.toggle('cooldown',!!cooldown);b.classList.toggle('active',!!active);b.classList.toggle('disrupted',!!disrupted);b.classList.toggle('flight-locked',!!(game.powers.flying&&def?.offensive&&id!=='fireball'));b.disabled=screen!=='play'||game.hero.dead||!!disrupted||!!criticalPending||(!id&&(special||!canEdit));
-    hudAttr(b,'aria-label',!id&&!special?`Choose a power for empty slot ${i+1}`:`${def?.name||`Power slot ${i+1}`}${disrupted?' · disrupted until boss reaches half health':cooldown?' · recovering':active?(id==='niixxii'?' · Press to exit · '+Math.ceil(remaining)+'s':id==='flight'?' · flying, press to cancel':' · active'):' · ready'}${special?' · protected bonus power':''}`);hudAttr(b,'aria-pressed',String(!!active));
+    hudAttr(b,'aria-label',!id&&!special?`Choose a power for empty slot ${i+1}`:`${def?.name||`Power slot ${i+1}`}${disrupted?' · disrupted until boss reaches 60% health':cooldown?' · recovering':active?(id==='niixxii'?' · Press to exit · '+Math.ceil(remaining)+'s':id==='flight'?' · flying, press to cancel':' · active'):' · ready'}${special?' · protected bonus power':''}`);hudAttr(b,'aria-pressed',String(!!active));
   }
   updateCompactSlots(canEdit,game);
-  hudText($('power-context'),game.disruptedPower?'ONE POWER DISRUPTED · restored at half boss HP':game.powers.flying?'FLIGHT · steer with directions · double-tap Jump to cancel':game.inCombat()?'IN COMBAT':game.powers.data.levels.flight?(game.powers.cooldowns.flight>0?`Flight recovering · ${Math.ceil(game.powers.cooldowns.flight)} s`:'Press Jump three times to fly · no power slot needed'):game.powers.data.points?`${game.powers.data.points} Power Points · ↑ at Tree of Eris`:'Manage powers at the Tree of Eris');
+  hudText($('power-context'),game.disruptedPower?'ONE POWER DISRUPTED · restored at 60% boss HP':game.powers.flying?'FLIGHT · steer with directions · double-tap Jump to cancel':game.inCombat()?'IN COMBAT':game.powers.data.levels.flight?(game.powers.cooldowns.flight>0?`Flight recovering · ${Math.ceil(game.powers.cooldowns.flight)} s`:'Press Jump three times to fly · no power slot needed'):game.powers.data.points?`${game.powers.data.points} Power Points · ↑ at Tree of Eris`:'Manage powers at the Tree of Eris');
 }
 let pickerReturn = null;
 function openPowerPicker(slot, trigger = powerButtons[slot]) {
@@ -711,7 +712,7 @@ function frame(now){
   input.pollGamepad();
   const wallElapsed=Math.max(0,(now-last)/1000),elapsed=Math.min(.1,wallElapsed);last=now;if(wallElapsed>0)fps=fps*.95+.05/wallElapsed;
   if(game.started&&!game.arenaScene&&game.hero.x>5600)renderer.bossArt.prepare(game.regionId);
-  const waitingForArt=!styleCTextureStatus().ready||(game.arenaScene&&!renderer.bossArt.ready);
+  const waitingForArt=!styleCTextureStatus().ready||(game.arenaScene&&!championReady(game.arenaScene.boss));
   const simulationStart=performance.now();
   if(screen==='play'&&!waitingForArt&&!criticalPending){
     accumulator+=elapsed;while(accumulator>=(online()?STEP*2:STEP)){

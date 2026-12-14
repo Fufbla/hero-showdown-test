@@ -89,7 +89,7 @@ export const legendaryMethods={
     fight.waves++;fight.nextWave=fight.elapsed+14;fight.waveWarning=0;this.emit('boss-wave',{wave:fight.waves});
    }
   }else fight.waveWarning=0;
-  if(b.hp<=0&&this.enemies.every(e=>e.state==='dead')&&!this.hero.dead&&!this.pendingLegendaryVictory){this.pendingLegendaryVictory=scene.legendary;this.paused=true;this.emit('legendary-clear-ready',{id:scene.legendary});}
+  if(b.hp<=0&&b.age>=1.1&&this.enemies.every(e=>e.state==='dead')&&!this.hero.dead&&!this.pendingLegendaryVictory){this.pendingLegendaryVictory=scene.legendary;this.paused=true;this.emit('legendary-clear-ready',{id:scene.legendary});}
  },
  prepareLegendaryVictory(){
   const id=this.pendingLegendaryVictory,fight=this.bossEncounter;

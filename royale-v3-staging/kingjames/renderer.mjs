@@ -1,3 +1,4 @@
+import {drawChampion,drawAttacks,skyLayer,stageSurface} from '../../royale/encounters/performance.mjs';
 import {eyes as spiritEyes,drawHost,drawExit} from '../../royale/niixxii-art.mjs';
 import {drawEclipseEnemy} from '../../royale/phase-eight/art.mjs';
 import {costumeForState} from '../costumes/catalog.mjs';
@@ -48,15 +49,15 @@ export class Renderer {
     this.environment=new EnvironmentArt();this.monsterAtlas=new MonsterAtlas();this.cloth=new CapeCloth();this.bossArt=new BossArt();this.canvas=canvas;this.c=canvas.getContext('2d',{alpha:false});this.camera=0;this.cameraY=0;this.particles=Array.from({length:96},()=>({life:0}));this.particleCursor=0;this.width=1280;this.height=720;this.v2SpriteTest=false;
     this.resize();this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(canvas);
   }
-  resize(){const r=this.canvas.getBoundingClientRect();if(!r.width||!r.height)return;this.dpr=Math.min(window.devicePixelRatio||1,2);const w=Math.round(r.width*this.dpr),h=Math.round(r.height*this.dpr);if(this.canvas.width!==w)this.canvas.width=w;if(this.canvas.height!==h)this.canvas.height=h;const compact=window.matchMedia?.('(pointer:coarse)').matches||document.body?.classList.contains('force-touch')||Math.min(window.innerWidth||1280,window.innerHeight||720)<=600;if(compact){this.touchScale=stableTouchScale(r.width,r.height);this.scale=this.touchScale;this.height=r.height/this.scale;}else{this.height=720;this.scale=r.height/720;}this.width=r.width/this.scale;}
+  resize(){const r=this.canvas.getBoundingClientRect();if(!r.width||!r.height)return;this.dpr=Math.min(window.devicePixelRatio||1,2);if(this.arenaLimit)this.dpr=Math.min(this.dpr,Math.sqrt(this.arenaLimit/(r.width*r.height)));const w=Math.round(r.width*this.dpr),h=Math.round(r.height*this.dpr);if(this.canvas.width!==w)this.canvas.width=w;if(this.canvas.height!==h)this.canvas.height=h;const compact=window.matchMedia?.('(pointer:coarse)').matches||document.body?.classList.contains('force-touch')||Math.min(window.innerWidth||1280,window.innerHeight||720)<=600;if(compact){this.touchScale=stableTouchScale(r.width,r.height);this.scale=this.touchScale;this.height=r.height/this.scale;}else{this.height=720;this.scale=r.height/720;}this.width=r.width/this.scale;}
   destroy(){this.observer.disconnect();this.clearParticles();this.monsterAtlas.destroy();}
   clearParticles(){for(const p of this.particles)p.life=0;this.particleCursor=0;}
   event(e){if(['hit','reward','jump','land','level','spawn'].includes(e.type)){const count=e.type==='level'?26:e.type==='reward'?12:e.type==='hit'?9:6;for(let i=0;i<count;i++){const a=i/count*PI*2;Object.assign(this.particles[this.particleCursor++%96],{x:e.x??0,y:e.y??0,vx:Math.cos(a)*(35+i*6),vy:-40-Math.abs(Math.sin(a))*100,life:.5+i*.02,max:.5+i*.02,color:e.type==='reward'?'#ffe19b':e.type==='hit'?'#fffbe1':'#c8f3d1',size:e.type==='reward'?4:3});}}}
   palm(x,y,scale,t){const c=this.c;c.save();c.translate(x,y);c.scale(scale,scale);line(c,[[0,0],[-11,-64],[-9,-125],[4,-180]],'#a77e50',16);line(c,[[-4,-5],[-15,-65],[-12,-121],[1,-178]],'#d3ae6e',5);for(let i=0;i<6;i++){const a=(i/5)*PI+PI;const ex=Math.cos(a)*96,ey=-175+Math.sin(a)*48+Math.sin(t+i)*3;c.beginPath();c.moveTo(4,-179);c.quadraticCurveTo(ex*.4,-235,ex,ey);c.quadraticCurveTo(ex*.5,-187,4,-179);c.fillStyle=i%2?'#328b73':'#247c66';c.fill();}oval(c,2,-174,9,7,'#8b643d');c.restore();}
   lighthouse(x,y,s=1){const c=this.c;c.save();c.translate(x,y);c.scale(s,s);path(c,[[-30,0],[-20,-160],[20,-160],[30,0]],'#faf0cd','#4b7473',3);path(c,[[-25,-70],[-23,-100],[23,-100],[25,-70]],'#d57c61',null);round(c,-25,-182,50,28,3,'#315a66');round(c,-18,-178,36,20,1,'#ffd993');path(c,[[-35,-184],[0,-208],[35,-184]],'#b56950','#3b5b60',2);round(c,-8,-30,16,30,4,'#325e69');line(c,[[-35,-150],[35,-150]],'#406a70',5);c.restore();}
   terrain(surface){this.environment.surface(this.c,surface,this.regionTheme);}
-  enemy(e,t,alpha){if(drawEclipseEnemy(this.c,e,t,alpha))return;
-    if(e.boss&&e.type.startsWith('boss-')){this.bossArt.draw(this.c,e,{time:t,alpha});return;}
+  enemy(e,t,alpha){if(e.boss&&e.type.startsWith('boss-')){drawChampion(this.c,e,t,alpha);return;}
+    if(drawEclipseEnemy(this.c,e,t,alpha))return;
     const dead=e.state==='dead',fade=Math.min(1,(e.deadAge||0)/.55);if(dead&&fade>=1)return;
     if(e.legendaryHelper){if(dead)return;this.bossArt.step(e,t,0);this.bossArt.draw(this.c,e,{time:t,alpha});const x=lerp(e.prevX,e.x,alpha),y=lerp(e.prevY,e.y,alpha);round(this.c,x-25,y-e.h-13,50,5,3,'#203329');round(this.c,x-24,y-e.h-12,48*e.hp/e.maxHp,3,2,'#b8e887');return;}
     const c=this.c,x=lerp(e.prevX,e.x,alpha),y=lerp(e.prevY,e.y,alpha),height=MONSTER_HEIGHT[e.type]||e.h;
@@ -140,19 +141,42 @@ export class Renderer {
     if(!(prototype&&steelMode)&&!(fullBody&&!h.attack?.power)&&!(attackPresentation&&h.attack?.power==='strength')&&h.attack&&h.attack.power!=='superKick'){const a=h.attack,d=ATTACKS[a.kind];if(a.age>=d.startup&&a.age<d.startup+d.active){c.save();c.translate(h.x,h.y-43);c.scale(a.face,1);c.strokeStyle='#fff7d8c9';c.lineWidth=3;c.beginPath();c.arc(24,-8,a.kind==='kick'?48:35,-.7,.7);c.stroke();c.restore();}}
     return pos;
   }
-  draw(game,alpha,dt){const c=this.c,h=game.hero,t=game.time;this.regionTheme=game.getRegion();this.night=game.clock().night;if(this.spriteRegion!==game.regionId){this.spriteRegion=game.regionId;this.monsterAtlas.preload(game.regionId);}
+  draw(game,alpha,dt){const c=this.c,h=game.hero,t=game.time;
+    // Keep world geometry and HUD at their original scale. If drawing falls behind
+    // for sustained frames, adapt just the canvas backing store for this arena.
+    if(game.arenaScene) {
+      const tick=performance.now(),delta=tick-(this.arenaTick||tick);
+      this.arenaTick=tick;
+      if(delta>0&&delta<240&&!game.paused){
+        this.slowFrames=delta>30?(this.slowFrames||0)+1:Math.max(0,(this.slowFrames||0)-.45);
+        if(this.slowFrames>=7&&this.canvas.width*this.canvas.height>435000){
+          this.arenaLimit=360000;this.slowFrames=0;this.resize();
+        }
+      }
+    }else if(this.arenaTick){
+      this.arenaTick=0;this.slowFrames=0;this.combatSky=null;
+      if(this.arenaLimit){this.arenaLimit=0;this.resize()}
+    }
+    this.regionTheme=game.getRegion();this.night=game.clock().night;if(this.spriteRegion!==game.regionId){this.spriteRegion=game.regionId;this.monsterAtlas.preload(game.regionId);}
     const scene=`${game.regionId}:${game.arenaScene?.id||game.arenaScene?.region||'world'}`;
     const camera=trackCamera({x:this.camera,y:this.cameraY},h,this.width,this.height,dt,{worldWidth:game.arenaScene?1880:WORLD_WIDTH,arena:!!game.arenaScene,reset:this.scene!==scene});
+    if(game.arenaScene?.boss?.hp>0){
+      const b=game.arenaScene.boss;
+      const center=h.x+Math.max(-this.width*.27,Math.min(this.width*.27,(b.x-h.x)*.5));
+      const goal=Math.min(Math.max(0,1830-this.width), Math.max(0,center-this.width/2));
+      camera.x=this.scene===scene?this.camera+(goal-this.camera)*(1-Math.exp(-7*dt)):goal;
+    }
     this.scene=scene;this.camera=camera.x;this.cameraY=camera.y;
     const visible=(x,y,w,h)=>inView(x,y,w,h,camera,this.width,this.height);
-    c.setTransform(this.dpr*this.scale,0,0,this.dpr*this.scale,0,0);c.save();c.scale(1,this.height/720);if(game.arenaScene?.legendary)drawLegendarySky(c,game,this.width,this.camera);else this.environment.sky(c,game.getRegion(),this.width,720,this.camera,this.cameraY,t,this.night);c.restore();
+    c.setTransform(this.dpr*this.scale,0,0,this.dpr*this.scale,0,0);c.save();c.scale(1,this.height/720);if(game.arenaScene)skyLayer(this,game,drawLegendarySky);else this.environment.sky(c,game.getRegion(),this.width,720,this.camera,this.cameraY,t,this.night);c.restore();
     c.save();c.translate(-this.camera,-this.cameraY);
     if(!game.arenaScene&&!this.environment.illustrated.ready(this.regionTheme)&&game.regionId===1)for(const x of [40,330,1350,1860,2720,2990,3980,4550,5430,6080]){if(x>this.camera-150&&x<this.camera+this.width+150)this.palm(x,600,.7+(x%3)*.11,t);}
     if(!game.arenaScene&&!this.environment.illustrated.ready(this.regionTheme)&&game.regionId===1&&5750>this.camera-100&&5750<this.camera+this.width+100)this.lighthouse(5750,600,.9);
-    for(const s of game.surfaces)if(visible(s.x,s.y,s.w,s.h+80))this.terrain(s);
+    for(const s of game.surfaces)if(visible(s.x,s.y,s.w,s.h+80)){if(game.arenaScene)stageSurface(this,s);else this.terrain(s);}
     if(!game.arenaScene){worldLandmarks(c,game,this.camera,this.width);}else{drawArena(c,game);if(game.arenaScene.legendary)drawLegendaryWorld(c,game);}
     for(const shot of game.enemyShots){if(!visible(shot.x-12,shot.y-12,24,24))continue;if(drawBossShot(c,shot,t))continue;oval(c,shot.x,shot.y,7,5,shot.color,'#283b43',2);line(c,[[shot.x-shot.vx*.025,shot.y-shot.vy*.025],[shot.x,shot.y]],'#eadcac',2);}
     for(const e of game.enemies){if(e.possessed)continue;const vw=e.boss||e.legendaryHelper?e.w:Math.max(e.w,192),vh=e.boss||e.legendaryHelper?e.h:Math.max(e.h,MONSTER_HEIGHT[e.type]||e.h);if(visible(e.x-vw/2,e.y-vh-40,vw,vh+50))this.enemy(e,t,alpha);}
+    if(game.arenaScene)drawAttacks(c,game.arenaScene.boss,t);
     this.drawPlayer(game,alpha,dt);
     for(const p of this.particles){if(p.life<=0)continue;if(!game.paused){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=210*dt;}c.globalAlpha=Math.max(0,p.life/p.max);oval(c,p.x,p.y,p.size,p.size,p.color);}c.globalAlpha=1;
     // Small foreground details give continuous ground a readable silhouette.

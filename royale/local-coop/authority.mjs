@@ -1,3 +1,4 @@
+import {stepFight} from '../encounters/combat.mjs';
 import {detachControlEffects} from '../niixxii.mjs';
 // Browser-local adaptation of the co-op authority at ce3fb345. No network transport.
 const randomUUID=()=>globalThis.crypto.randomUUID();
@@ -220,6 +221,14 @@ export class Authority {
       const candidates=protectedPlayers.length?protectedPlayers:targets;
       const target=candidates.reduce((a,b)=>Math.hypot(a.game.hero.x-e.x,a.game.hero.y-e.y)<=Math.hypot(b.game.hero.x-e.x,b.game.hero.y-e.y)?a:b);
       const g=target.game,oldState=e.state;
+      if(e.boss&&visiblePlayers.length){
+        const party=visiblePlayers.map(({id,game})=>({id,game,
+          bounds:()=>Game.prototype.heroBox.call(game),
+          hurt:(...args)=>Game.prototype.hurt.call(game,...args)}));
+        stepFight(g,e,STEP,party);
+        if(e.phase>=2)for(const p of players)p.game.disruptedPower=null;
+        continue;
+      }
       const contact=e.attack?.shape==='charge'?e.attack:e.pouncing?e:null;
       if(contact){contact.hitHeroes??=new Set();contact.hit=players.every(p=>contact.hitHeroes.has(p.id));}
       const oldBox=g.heroBox,oldHurt=g.hurt;

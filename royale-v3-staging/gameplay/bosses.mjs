@@ -1,3 +1,5 @@
+import {changePhase} from '../../royale/encounters/combat.mjs';
+import {keyOf} from '../../royale/encounters/encounters.mjs';
 import {LEVEL_CAP} from '../levels.mjs';
 import {LOOT} from '../../royale/progression.mjs';
 import { ARENA, BOSSES, BOSS_MOVEMENT, attackFor, bossPhase } from '../../royale/boss-data.mjs';
@@ -73,8 +75,9 @@ export const bossMethods={
     this.combatTimer=reason==='defeat'?0:5;this.emit('arena-exit',{reason});return true;
   },
   bossDamaged(b){
-    const old=b.phase;b.phase=bossPhase(b.hp/b.maxHp);if(b.legendary&&b.phase>=2)this.disruptedPower=null;if(old!==b.phase)this.emit('boss-phase',{phase:b.phase});
-    if(b.hp<=0){b.state='dead';b.age=0;b.attack=null;b.rooted=false;this.removeEnemyShots(b);this.emit('boss-down');}
+    const old=b.phase;b.phase=bossPhase(b.hp/b.maxHp);if(b.legendary&&b.phase>=2)this.disruptedPower=null;if(old!==b.phase||b.hp<=0)changePhase(b);
+    if(old!==b.phase&&b.hp>0)this.emit('boss-phase',{phase:b.phase,kit:keyOf(b)});
+    if(b.hp<=0){b.state='dead';b.age=0;b.attack=null;b.rooted=false;this.removeEnemyShots(b);this.emit('boss-down',{kit:keyOf(b)});}
   },
   stepEncounter(dt){
     const scene=this.arenaScene;if(!scene)return;if(scene.legendary){this.stepLegendaryEncounter(dt);return;}
