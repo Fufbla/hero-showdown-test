@@ -311,3 +311,47 @@ export function stageSurface(r,s){
  }
  r.c.drawImage(tile.image,s.x-2,s.y-2,tile.width,tile.height)
 }
+
+// Player casts share the encounter textures, including on a fresh world load.
+export function drawInherited(c,g){
+ if(!textures[0]){
+  if(!loading&&typeof Image!=='undefined'&&(g.legendary?.active||g.powers?.data?.equipped?.some(id=>id?.startsWith('legend:'))))
+   prepareFX().catch(()=>{});
+  return false;
+ }
+ const t=g.time||0,h=g.hero;
+ for(const a of g.mergeEffects||[]){
+  if(a.ended)continue;
+  const x=a.x,y=a.y,pulse=Math.sin(t*18),fade=a.fired?clamp(1-(a.age-a.delay)/.35,0,1):1;
+  switch(a.id){
+   case 'lightning':
+    if(a.fired)tile(c,1,8,x,y-203,225+pulse*22,464,0,fade);
+    else tile(c,0,8,h.x+h.face*30,h.y-55,58,58,t*9);
+    break;
+   case 'atomdust':{
+    const r=a.fired?540*(1-.55*fade):60+60*a.age/a.delay;
+    tile(c,1,15,x,y-54,r,r,t*4,fade);
+    tile(c,1,15,x,y-54,r*.79,r*.79,-t*2,.56*fade,true);
+    break;
+   }
+   case 'styrodog':
+    tile(c,0,10,h.x-h.face*40,h.y-43,h.face*172,104,0,.93);
+    tile(c,1,13,h.x-h.face*45,h.y-14,130,52,0,.66);break;
+   case 'air':
+    tile(c,1,9,x+6*pulse,y-86,215+pulse*15,224);
+    tile(c,0,9,x,y-66,144,117,t*4,.45,true);break;
+   case 'venomis':
+    for(const e of g.enemies)if(a.targets.includes(e.id)&&e.state!=='dead')
+     tile(c,1,14,e.x,e.y-39,124,116+9*pulse,.09*pulse);
+    break;
+   case 'styro':
+    tile(c,1,12,h.x,h.y-49,144,154,pulse*.1,.76);
+    motes(c,h.x,h.y-48,'#fffadb',t,69,12);break;
+  }
+ }
+ for(const p of g.mergeShots||[]){
+  if(p.id==='sonic')missile(c,{...p,fx:'hoop',w:55},cast[11],t);
+  else tile(c,1,13,p.x,p.y-8,p.face*110,84+6*Math.sin(t*19));
+ }
+ return true;
+}

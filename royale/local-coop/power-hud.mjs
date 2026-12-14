@@ -5,7 +5,7 @@ import {POWERS,ACTIVE_SLOTS} from '../powers.mjs';
 // reads only its own hero; no timers, network messages or per-frame DOM rebuilds.
 export function powerSlots(game) {
  const merge=game.mergeAbility();
- return [...Array.from({length:ACTIVE_SLOTS},(_,slot)=>game.powers.data.equipped[slot]??null).map(id=>({id,def:POWERS[id],remaining:game.powers.cooldowns[id]||0,active:!!game.powers.active[id],disrupted:!!id&&game.disruptedPower===id})),
+ return [...Array.from({length:ACTIVE_SLOTS},(_,slot)=>game.powers.data.equipped[slot]??null).map(id=>({id,def:POWERS[id],remaining:(POWERS[id]?.boss?game.mergeCooldowns[POWERS[id].boss]:game.powers.cooldowns[id])||0,active:POWERS[id]?.boss?game.mergeEffects.some(e=>e.id===POWERS[id].boss&&!e.ended):!!game.powers.active[id],disrupted:!!id&&game.disruptedPower===id})),
   ...(merge?[{id:merge.id,def:merge,remaining:game.mergeCooldowns[merge.id]||0,active:game.mergeEffects.some(e=>e.id===merge.id&&!e.ended),merge:true}]:[])];
 }
 export function makePowerHUD(root,player) {

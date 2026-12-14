@@ -13,13 +13,16 @@ export const ACTIVE_SLOTS = ACTIVE_POWER_SLOTS;
 export const FUTURE_MERGE_SLOT = Object.freeze({ index: ACTIVE_SLOTS, requiredPieces: 2, cooldownMultiplier: .5 });
 // Villain Merge adapter remains reserved; production has no merge entitlement.
 export function resolveAbilitySlots(data,merge=null) {
-  const slots=Array.from({length:ACTIVE_SLOTS},(_,index)=>{const id=data.equipped[index];return {id:POWERS[id]?.passive?null:id,level:POWERS[id]?.passive?0:data.levels[id]||0,cooldownMultiplier:1};});
+  const slots=Array.from({length:ACTIVE_SLOTS},(_,index)=>{const id=data.equipped[index];return {id:POWERS[id]?.passive?null:id,level:POWERS[id]?.passive?0:POWERS[id]?.boss?1:data.levels[id]||0,cooldownMultiplier:1};});
   if(merge?.completePieces===FUTURE_MERGE_SLOT.requiredPieces&&((POWER_IDS.includes(merge.ability)&&!POWERS[merge.ability].passive)||Object.hasOwn(MERGE_POWERS,merge.ability?.replace('merge:',''))))
     slots.push({id:merge.ability,level:integer(merge.level,1,POWER_CAP),cooldownMultiplier:FUTURE_MERGE_SLOT.cooldownMultiplier});
   return slots;
 }
 export const POWER_IDS = ['strength','superKick','fireball','flight','steel','roots','speed','whirlwind','animalAllies','seismicSmash','niixxii'];
+// Keep trophies out of the point ledger. Each victory grants one fixed ability.
 export const POWERS = Object.freeze({
+  ...Object.fromEntries(Object.entries(MERGE_POWERS).map(([boss,move])=>
+    ['legend:'+boss,{...move,boss,requiredLevel:99}])),
   niixxii: NIIXXII,
   strength: { name: 'Super Strength', icon: 'ϟ', cooldown: 8, offensive: true, summary: 'A heavy forward punch with an 86-unit force burst, beyond a normal punch. Only enemies in front can be struck.' },
   superKick: { name: 'Super Kick', icon: '⌁', cooldown: 6, after: true, offensive: true, summary: 'Two to six forward kicks with 105-unit motion trails, slightly beyond Super Strength. Each kick has its own impact.' },
@@ -117,7 +120,7 @@ export function normalizePowers(raw,heroLevel,{strict=false,allowOverBudget=fals
   // Never silently refund or redistribute an invalid ledger.
   if((!allowOverBudget&&spent>earned) || (strict && (!raw || !raw.levels || POWER_IDS.some(id=>!Number.isInteger(raw.levels[id]??(added.includes(id)?0:undefined))||(raw.levels[id]??0)<0||(raw.levels[id]??0)>POWER_CAP)))) return null;
   const used=new Set(),equipped=Array.from({length:ACTIVE_SLOTS},(_,i)=>{
-    const id=raw?.equipped?.[i];if(!POWER_IDS.includes(id)||POWERS[id].passive||!levels[id]||used.has(id))return null;used.add(id);return id;
+    const id=raw?.equipped?.[i];if(used.has(id)||(!POWERS[id]?.boss&&(!POWER_IDS.includes(id)||POWERS[id].passive||!levels[id])))return null;used.add(id);return id;
   });
   return {movementPolicy:migrated.movementPolicy,resetRevision:migrated.resetRevision,levels,equipped,points:Math.max(0,earned-spent),recovery:Object.fromEntries(POWER_IDS.map(id=>[id,clamp(Number(raw?.recovery?.[id])||0,0,120)]))};
 }
@@ -162,7 +165,9 @@ export class PowerSystem {
   get speed(){return .02*masterySteps(this.data.levels.speed)+Math.min(.6,speedScale(this.data.levels.speed,.05,.6,this.game.equipment.speedLevels)+this.game.equipment.moveSpeed);}
   get attackRate(){return 1+.01*masterySteps(this.data.levels.speed)+Math.min(.5,speedScale(this.data.levels.speed,.03,.5,this.game.equipment.speedLevels)+this.game.equipment.attackSpeed);}
   ready(id){return this.game.hero.level>=(POWERS[id]?.requiredLevel||1)&&this.game.disruptedPower!==id&&POWER_IDS.includes(id)&&!!this.data.levels[id]&&!POWERS[id]?.passive&&!this.active[id]&&(this.cooldowns[id]||0)<=EPS;}
-  activateSlot(index){if(index===ACTIVE_SLOTS&&this.game.legendary?.active)return this.game.activateMerge();const slot=resolveAbilitySlots(this.data,this.mergeEntitlement)[index];return slot?.id?this.activate(slot.id,slot):false;}
+  activateSlot(index){if(index===ACTIVE_SLOTS&&this.game.legendary?.active)return this.game.activateMerge();const slot=resolveAbilitySlots(this.data,this.mergeEntitlement)[index];const boss=POWERS[slot?.id]?.boss;
+    if(boss)return this.game.disruptedPower!==slot.id&&this.game.activateMerge(boss);
+    return slot?.id?this.activate(slot.id,slot):false;}
   activate(id,slot=null) {
     if(id==='niixxii')return possess(this.game,boardIndex);
     const g=this.game,h=g.hero,def=POWERS[id];

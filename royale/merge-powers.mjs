@@ -5,8 +5,10 @@ const near=(e,x,y,r)=>Math.abs(e.x-x)<=r&&Math.abs(e.y-y)<140;
 export const mergeMethods={
  initializeMergeRuntime(){this.mergeEffects=[];this.mergeShots=[];this.mergeCooldowns={...this.legendary.recovery};},
  mergeAbility(){return this.legendary.active?{...MERGE_POWERS[this.legendary.active],id:this.legendary.active,cooldown:MERGE_POWERS[this.legendary.active].cooldown*.5}:null;},
- activateMerge(){
-  const a=this.mergeAbility(),h=this.hero;if(!a||this.paused||h.dead||h.stun>0||(this.mergeCooldowns[a.id]||0)>1e-8||this.mergeEffects.some(e=>e.id===a.id)||this.powers.flying&&a.offensive||a.id==='styrodog'&&!h.grounded)return false;
+ activateMerge(boss=null){
+  // A matching suit accelerates this same move. Both routes share one timer.
+  if(boss&&(!Object.hasOwn(MERGE_POWERS,boss)||!this.ownsActivePower('legend:'+boss)||!this.powers.data.equipped.includes('legend:'+boss)))return false;
+  const a=boss&&boss!==this.legendary.active?{...MERGE_POWERS[boss],id:boss}:this.mergeAbility(),h=this.hero;if(!a||this.paused||h.dead||h.stun>0||(this.mergeCooldowns[a.id]||0)>1e-8||this.mergeEffects.some(e=>e.id===a.id)||this.powers.flying&&a.offensive||a.id==='styrodog'&&!h.grounded)return false;
   const state={...a,age:0,x:h.x,y:h.y,face:h.face,hits:new Set(),targets:[],remaining:a.absorb};
   if(a.offensive)this.markCombat();if(!a.after)this.mergeCooldowns[a.id]=a.cooldown;h.castAge=0;
   if(a.id==='lightning')state.x=Math.max(240,Math.min(this.arenaScene?1700:6100,h.x+h.face*220));

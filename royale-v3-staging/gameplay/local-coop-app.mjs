@@ -248,9 +248,11 @@ function renderPanel(i){
     if(current){const clear=button(`Clear Slot ${slot+1}`,()=>act(i,'equipPower',[slot,null]),!g.canSave());clear.dataset.menuKey=`clear-slot-${slot}`;slots.append(clear);}
    }
    for(const [id,def] of Object.entries(POWERS)){
-    const owned=g.powers.data.levels[id]>0,choice=button(g.hero.level<def.requiredLevel?'Niixxii · Locked until hero level 99':`${def.icon} ${def.name} · Lv ${g.powers.data.levels[id]}/${POWER_CAP}${g.powers.data.levels[id]===POWER_CAP?" ★":""}${def.passive?' · Passive':''}`,()=>{
+    if(def.boss&&!g.ownsActivePower(id))continue;
+    const owned=g.ownsActivePower(id),choice=button(def.boss?'★ '+def.name+' · Legendary':g.hero.level<def.requiredLevel?'Niixxii · Locked until hero level 99':`${def.icon} ${def.name} · Lv ${g.powers.data.levels[id]}/${POWER_CAP}${g.powers.data.levels[id]===POWER_CAP?" ★":""}${def.passive?' · Passive':''}`,()=>{
      p.selectedPower=id;if(p.chooseSlot!==undefined){const slot=p.chooseSlot;delete p.chooseSlot;void act(i,'equipPower',[slot,id]);}else{renderPanel(i);focusMenu(i,'assign-slot-0');}
     },!owned||def.passive||!g.canSave());choice.dataset.menuKey=`power-choice-${id}`;choice.setAttribute('aria-pressed',String(p.selectedPower===id));
+    if(def.boss){row('',choice);continue;}
     const upgrade=button('+1',()=>act(i,'upgradePower',[id,1]),!g.upgradePreview(id,1).ok||!g.canSave());upgrade.setAttribute('aria-label',`Upgrade ${def.name}`);row('',choice,upgrade);
     if(id==='niixxii'){
       const rank=g.powers.data.levels[id],info=el('p',def.summary+' '+(rank?(rank+4)+' s':'Unlearned')+' · '+(rank===POWER_CAP?'Maximum rank':'Next rank '+(rank+5)+' s')+' · 30 s cooldown after exit.');
@@ -292,8 +294,15 @@ function renderPanel(i){
   if(p.tab==='merge'){
    const id=g.pendingMergeReward();
    if(id){const record=g.legendary.defeated[id],keep=new Set(record.pieces.map(p=>p.uid)),discard=new Set();content.append(el('p','Select new pieces to keep and carried equipment to discard. Unselected new pieces are destroyed when confirmed.'));
+    let powerSlot=null;
+    const caption=el('p','Learn '+MERGE_POWERS[id].name+' · Equip later in Superpowers');
+    content.append(caption);
+    for(const slot of [0,1,2,3,null]){
+     const text=slot===null?'Equip later':'Slot '+(slot+1)+' · '+(POWERS[g.powers.data.equipped[slot]]?.name||'Empty');
+     content.append(button(text,()=>{powerSlot=slot;caption.textContent=MERGE_POWERS[id].name+' · '+(slot===null?text:'Equip in slot '+(slot+1));}));
+    }
     for(const [items,set,verb,checked] of [[record.pieces,keep,'Keep',true],[g.inventory.items,discard,'Discard',false]])for(const item of items){const label=el('label'),check=el('input');check.type='checkbox';check.checked=checked;check.onchange=()=>{check.checked?set.add(item.uid):set.delete(item.uid);};label.append(check,document.createTextNode(`${verb} ${itemDefinition(item)?.name||item.catalogId}`));content.append(label,el('br'));}
-    content.append(button('Confirm equipment choices',()=>{if(g.inventory.items.length-discard.size+keep.size>20){panelNote(i,'Choose enough equipment to discard to stay within 20 slots.');return;}void act(i,'claimMergeReward',[id,[...keep],[...discard],{confirmed:true,revision:g.legendary.revision}]);},!g.canSave()));
+    content.append(button('Confirm equipment choices',()=>{if(g.inventory.items.length-discard.size+keep.size>20){panelNote(i,'Choose enough equipment to discard to stay within 20 slots.');return;}void act(i,'claimMergeReward',[id,[...keep],[...discard],{confirmed:true,revision:g.legendary.revision,powerSlot}]);},!g.canSave()));
    }
    for(const [id,def] of Object.entries(LEGENDARY))content.append(button(def.name+' · 3,500 Coins per hero',()=>{p.legendaryTravel={id,revisions:Object.fromEntries([...session.active].map(n=>[n,session.games[n].economy.revision]))};renderPanel(i);},g.hero.level<99||!g.canTravel()));
    if(p.legendaryTravel){const choice=p.legendaryTravel;content.append(el('h4','Shared arena travel — 3,500 Coins per hero'),el('p','Every active hero pays 3,500 coins after successful entry. Both heroes must meet the arena requirements. Return visits also cost coins.'),button('Confirm paid arena travel',()=>{delete p.legendaryTravel;void act(i,'enterLegendary',[choice.id,choice.revisions]);},[...session.active].some(n=>session.games[n].hero.coins<3500)),button('Cancel',()=>{delete p.legendaryTravel;renderPanel(i);}));}

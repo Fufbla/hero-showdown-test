@@ -64,6 +64,11 @@ export class PowerMenu {
       const label=node('label',`Slot ${i+1}`,'field'),select=node('select');select.id=`slot-${i}`;select.setAttribute('aria-label',`Power slot ${i+1}`);
       const empty=node('option','Empty');empty.value='';select.append(empty);
       for(const id of POWER_IDS.filter(id=>!POWERS[id].passive&&g.powers.data.levels[id])){const option=node('option',`${POWERS[id].name} · ${g.powers.data.levels[id]}`);option.value=id;select.append(option);}
+      for(const [id,move] of Object.entries(POWERS)){
+        if(!move.boss||!g.ownsActivePower(id))continue;
+        const option=node('option','★ '+move.name+' · Legendary');
+        option.value=id;option.title=move.summary;select.append(option);
+      }
       select.value=g.powers.data.equipped[i]||'';select.disabled=!safe;
       select.onchange=async()=>{if(this.busy)return;if((await this.upgrades.equip(i,select.value||null)).ok){this.persist();this.loadout();}else this.say('Leave combat to change your loadout.');};label.append(select);$('loadout-slots').append(label);
     }

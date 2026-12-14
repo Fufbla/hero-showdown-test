@@ -48,10 +48,11 @@ export function decodeSave(text,{allowOverBudgetPowers=false}={}) {
     if(Object.values(inventory.equipped).some(uid=>(itemDefinition(inventory.items.find(i=>i.uid===uid))?.level||1)>level))return null;
     const bossProgress=normalizeBossProgress(data.version>=5?data.bossProgress:null,world.bossVictories,{strict:data.version>=5,legacy});if(!bossProgress)return null;
     const legendary=normalizeLegendary(data.version>=7?data.legendary:null,inventory,level,{legacy});if(!legendary||data.version>=7&&!data.legendary)return null;
+    if(powers.equipped.some(id=>POWERS[id]?.boss&&!legendary.defeated[POWERS[id].boss]?.claimed))return null;
     const legendaryArena=normalizeLegendaryArena(data.arena,legendary,level);
     // Older heroes could enter with Flight as their only equipped power.
     // Making it passive must not invalidate an unfinished encounter save.
-    if(legendaryArena?.mode==='restart'&&!powers.equipped.some(id=>id&&powers.levels[id])&&!powers.levels.flight)return null;
+    if(legendaryArena?.mode==='restart'&&!powers.equipped.some(Boolean)&&!powers.levels.flight)return null;
     const arena=legendaryArena===undefined?normalizeArena(data.version>=5?data.arena:null,world,bossProgress):legendaryArena;if(arena===false)return null;
     const economy=normalizeEconomy(data.version>=6?data.economy:null),sanctuary=normalizeSanctuary(data.version>=6?data.sanctuary:null,world,arena);
     if(!economy||sanctuary===false)return null;
@@ -118,9 +119,13 @@ export class Game {
   inCombat(){return !!this.powers.active.niixxii||!!this.bossEncounter||this.combatTimer>1e-8||!!this.hero.attack||Object.entries(this.powers.active).some(([id])=>POWERS[id].offensive)||this.powers.projectiles.length>0||this.powers.bursts.length>0||this.enemyShots.length>0||this.mergeEffects.some(e=>e.offensive)||this.mergeShots.length>0;}
 
   nearTree(){return !this.hero.dead&&(this.treeVisit||(!this.arenaScene&&this.hero.grounded&&Math.abs(this.hero.x-BALANCE.tree.x)<85&&Math.abs(this.hero.y-BALANCE.tree.y)<40));}
+  ownsActivePower(id){
+    const boss=POWERS[id]?.boss;
+    return boss?this.hero.level>=99&&!!this.legendary.defeated[boss]?.claimed:!!this.powers.data.levels[id];
+  }
   upgradePreview(id,count=1){
     if(this.hero.level<POWERS[id]?.requiredLevel)return {ok:false,error:'Niixxii unlocks at hero level 99.'};
-    if(!Object.hasOwn(POWERS,id))return {ok:false,error:'Unknown power.'};
+    if(!Object.hasOwn(POWERS,id)||POWERS[id].boss)return {ok:false,error:'Unknown power.'};
     const levels=this.powers.data.levels,current=levels[id];
     if(!Number.isInteger(count)||count<1||current+count>POWER_CAP)return {ok:false,error:`Choose 1–${POWER_CAP} levels within the ability cap.`};
     if(this.inCombat())return {ok:false,error:'Leave combat before spending Power Points.'};
@@ -136,7 +141,7 @@ export class Game {
   equipPower(index,id){
     if(this.hero.level<POWERS[id]?.requiredLevel)return false;
     if(!Number.isInteger(index)||index<0||index>=ACTIVE_SLOTS||this.inCombat()||!this.paused||this.hero.dead)return false;
-    if(id!==null&&(!Object.hasOwn(POWERS,id)||POWERS[id].passive||!this.powers.data.levels[id]))return false;
+    if(id!==null&&(!Object.hasOwn(POWERS,id)||POWERS[id].passive||!this.ownsActivePower(id)))return false;
     const slots=this.powers.data.equipped,old=slots[index],other=slots.indexOf(id);
     if(id!==null&&other>=0&&other!==index)slots[other]=old;else if(old&&old!==id)this.powers.end(old);slots[index]=id;return true;
   }

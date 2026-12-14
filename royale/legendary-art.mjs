@@ -1,3 +1,4 @@
+import {drawInherited} from './encounters/performance.mjs';
 import {animateLivingWorld} from './environment-living.mjs';
 import {drawDangerZone,bossTheme} from './boss-effects.mjs';
 import { LEGENDARY } from './legendary-data.mjs';
@@ -48,6 +49,7 @@ export function drawLegendaryWorld(c,g){
  c.restore();
 }
 export function drawMergeWorld(c,g){
+ if(drawInherited(c,g))return;
  c.save();for(const a of g.mergeEffects||[]){if(a.ended)continue;const col=LEGENDARY[a.id].colors[1];
   if(a.id==='lightning'){line(c,[[a.x-85,a.y],[a.x+85,a.y]],'#ffe48c',4);if(a.fired)line(c,[[a.x,a.y-330],[a.x-25,a.y-160],[a.x+14,a.y-190],[a.x,a.y]],'#fff6a6',7);}
   if(a.id==='atomdust'){c.strokeStyle='#ffe6a5';c.lineWidth=5;c.beginPath();c.arc(a.x,a.y-42,Math.max(8,a.radius*Math.min(1,a.age/a.delay)),0,Math.PI*2);c.stroke();}

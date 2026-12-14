@@ -540,7 +540,7 @@ function updatePowers(){
   const canEdit = screen==='play' && game.canSave() && !criticalPending && !powerUpgrades.busy;
   $('edit-hud-powers').disabled = !canEdit;
   for(const [i,b] of powerButtons.entries()){
-    const special=i===ACTIVE_SLOTS,id=special?merge?.id:game.powers.data.equipped[i],def=special?merge:POWERS[id],active=id&&(special?game.mergeEffects.some(e=>e.id===id&&!e.ended):!!game.powers.active[id]),cooldown=id&&(special?(game.mergeCooldowns[id]||0)>0:(game.powers.cooldowns[id]||0)>0),disrupted=!special&&!!id&&id===game.disruptedPower;
+    const special=i===ACTIVE_SLOTS,id=special?merge?.id:game.powers.data.equipped[i],def=special?merge:POWERS[id],active=id&&(special||def?.boss?game.mergeEffects.some(e=>e.id===(def.boss||id)&&!e.ended):!!game.powers.active[id]),cooldown=id&&(special||def?.boss?(game.mergeCooldowns[def.boss||id]||0)>0:(game.powers.cooldowns[id]||0)>0),disrupted=!special&&!!id&&id===game.disruptedPower;
     if(id==='niixxii')b.dataset.spirit='yes';else if(b.dataset.spirit)delete b.dataset.spirit;
     if(id==='niixxii'&&cooldown)b.dataset.rest=Math.ceil(game.powers.cooldowns[id])+'s';
     else if(b.dataset.rest)delete b.dataset.rest;

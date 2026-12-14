@@ -56,7 +56,7 @@ export const legendaryMethods={
  initializeLegendaryRuntime(){this.legendaryHazards=[];this.pendingLegendaryVictory=null;this.disruptedPower=null;this.legendaryStorageReady=false;},
  enterLegendary(id){
   if(!LEGENDARY[id]||this.hero.level<99||!this.legendaryStorageReady||this.arenaScene||!this.canTravel()||!this.hero.grounded)return false;
-  if(!this.legendary.defeated[id]&&!this.powers.data.equipped.some(id=>id&&this.powers.data.levels[id]))return false;
+  if(!this.legendary.defeated[id]&&!this.powers.data.equipped.some(id=>id&&this.ownsActivePower(id)))return false;
   const mode=this.legendary.defeated[id]?'cleared':'restart';this.pendingBossEntry={legendary:id,mode};const snapshot=this.save();this.pendingBossEntry=null;
   this.startLegendaryScene(id,mode);this.emit('boss-entry',{snapshot});return true;
  },
@@ -68,7 +68,7 @@ export const legendaryMethods={
   Object.assign(h,{x:420,prevX:420,y:600,prevY:600,vx:0,vy:0,grounded:true,jumps:0,jumpBuffer:0,coyote:.1,attack:null,attackBuffer:null,face:1,invulnerable:1.2});
   const b=makeLegendary(id,this.surfaces[0]);this.arenaScene.boss=b;this.enemies=[b];this.disruptedPower=null;
   if(mode==='cleared'){b.hp=0;b.state='dead';b.age=2;this.bossEncounter=null;this.combatTimer=0;}
-  else{const choices=this.powers.data.equipped.filter(id=>id&&this.powers.data.levels[id]);this.disruptedPower=choices.length?choices[Math.min(choices.length-1,Math.floor(this.random()*choices.length))]:null;this.bossEncounter={legendary:id,region:this.regionId,boss:b,waves:0,spawned:0,elapsed:0,nextWave:null,waveWarning:0};}
+  else{const choices=this.powers.data.equipped.filter(id=>id&&this.ownsActivePower(id));this.disruptedPower=choices.length?choices[Math.min(choices.length-1,Math.floor(this.random()*choices.length))]:null;this.bossEncounter={legendary:id,region:this.regionId,boss:b,waves:0,spawned:0,elapsed:0,nextWave:null,waveWarning:0};}
   this.emit('arena',{mode,legendary:id});
  },
  stepLegendaryEncounter(dt){
@@ -98,12 +98,14 @@ export const legendaryMethods={
   this.legendary.revision++;this.recordEconomy('legendary');this.bossEncounter=null;this.arenaScene.cleared=true;this.disruptedPower=null;this.powers.cancelEffects();this.cancelMergeEffects();this.clearEnemyShots();this.legendaryHazards=[];this.hero.attack=null;this.hero.attackBuffer=null;this.combatTimer=0;this.pendingLegendaryVictory=null;return true;
  },
  pendingMergeReward(){return Object.entries(this.legendary.defeated).find(([,r])=>!r.claimed)?.[0]||null;},
- claimMergeReward(id,keepUids,discardUids,{confirmed=false,revision}={}){
+ claimMergeReward(id,keepUids,discardUids,{confirmed=false,revision,powerSlot=null}={}){
+  if(powerSlot!==null&&(!Number.isInteger(powerSlot)||powerSlot<0||powerSlot>=this.powers.data.equipped.length))return false;
   const record=this.legendary.defeated[id];if(!confirmed||revision!==this.legendary.revision||!this.canSave()||!record||record.claimed||!Array.isArray(keepUids)||!Array.isArray(discardUids))return false;
   if(!Array.isArray(record.pieces)||record.pieces.length!==ARMOR_OUTFIT_PARTS.length||!ARMOR_OUTFIT_PARTS.every(part=>record.pieces.some(p=>p.catalogId===`merge-${id}-${part}`&&p.state==='unclaimed')))return false;
   if(new Set(keepUids).size!==keepUids.length||new Set(discardUids).size!==discardUids.length||keepUids.some(uid=>!record.pieces.some(p=>p.uid===uid))||discardUids.some(uid=>!this.inventory.items.some(p=>p.uid===uid))||this.inventory.items.length-discardUids.length+keepUids.length>LOOT.inventoryLimit)return false;
   for(const uid of discardUids)this.retireItem(uid);this.inventory.items=this.inventory.items.filter(i=>!discardUids.includes(i.uid));
   record.claimed=true;
+  if(powerSlot!==null)this.powers.data.equipped[powerSlot]='legend:'+id;
   for(const p of record.pieces){if(keepUids.includes(p.uid)){this.inventory.items.push({uid:p.uid,catalogId:p.catalogId});p.state='owned';}else{p.state='discarded';this.retireItem(p.uid);}}
   this.legendary.revision++;this.recordEconomy('legendary');this.refreshEquipment();return true;
  },

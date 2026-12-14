@@ -11,7 +11,7 @@ export function hudEquipError(game, slot, id) {
   const powers = game.powers, current = powers.data.equipped[slot];
   if (id !== null) {
     if(game.hero.level<POWERS[id]?.requiredLevel)return 'Requires hero level 99.';
-    if (!POWER_IDS.includes(id) || POWERS[id].passive || !powers.data.levels[id]) return 'Choose a learned active power.';
+    if (!Object.hasOwn(POWERS,id) || POWERS[id].passive || !game.ownsActivePower(id)) return 'Choose a learned active power.';
     const other = powers.data.equipped.indexOf(id);
     if (other === slot) return `Equipped in slot ${other + 1}`;
   } else if (!current) return 'This slot is already empty.';
@@ -91,7 +91,7 @@ export class InstantPowerUpgrades{
     const other=id===null?-1:equipped.indexOf(id);
     if(other>=0&&other!==slot)equipped[other]=equipped[slot];
     equipped[slot] = id;
-    if (equipped.some(power => power && !snapshot.powers.levels[power])) return fail('Reload the latest hero before equipping.');
+    if (equipped.some(power => power && !snapshot.powers.levels[power] && !snapshot.legendary.defeated[POWERS[power]?.boss]?.claimed)) return fail('Reload the latest hero before equipping.');
     snapshot.powers.equipped = equipped;
     // A loadout write must never provide a way to reload away a live cooldown.
     const recovery = game.powers.snapshot().recovery;

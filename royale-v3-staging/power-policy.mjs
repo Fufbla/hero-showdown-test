@@ -24,7 +24,8 @@ export function retireMovementPower(raw,heroLevel,{allowOverBudget=false}={}){
  const levels=Object.fromEntries(CURRENT_POWER_IDS.map(id=>[id,raw?.levels?.[id]??0]));
  const recovery=Object.fromEntries(CURRENT_POWER_IDS.filter(id=>id!=='speed').map(id=>[id,raw?.recovery?.[id]??0]));
  const equipped=Array.from({length:ACTIVE_POWER_SLOTS},(_,i)=>{
-  const id=raw?.equipped?.[i];return CURRENT_POWER_IDS.includes(id)&&id!=='speed'?id:null;
+  const id=raw?.equipped?.[i];if(heroLevel>=99&&typeof id==='string'&&/^legend:(lightning|air|styrodog|sonic|styro|wastelander|venomis|atomdust)$/.test(id))return id;
+  return CURRENT_POWER_IDS.includes(id)&&id!=='speed'?id:null;
  });
  return {...raw,levels,equipped,recovery,resetRevision,points:Math.max(0,earned-Object.values(levels).reduce((a,b)=>a+b,0)),
   movementPolicy:{version:1,refunded:prior?.refunded??removed}};
@@ -34,6 +35,9 @@ export function migratePowerSnapshot(snapshot,options){
  if(!snapshot||typeof snapshot!=='object'||Array.isArray(snapshot))throw Error('Invalid hero snapshot');
  const powers=retireMovementPower(snapshot.powers,snapshot.level,options);
  if(!powers)throw Error('Power ledger requires recovery; no progress was changed');
+ const trophies=powers.equipped.filter(id=>id?.startsWith('legend:'));
+ if(new Set(trophies).size!==trophies.length||trophies.some(id=>snapshot.legendary?.defeated?.[id.slice(7)]?.claimed!==true))
+  throw Error('Defeat the legendary boss and claim its reward before equipping this power.');
  return {...snapshot,powers};
 }
 export function guardPowerSave(previous,incoming){
