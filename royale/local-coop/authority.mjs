@@ -1,3 +1,4 @@
+import {detachControlEffects} from '../niixxii.mjs';
 // Browser-local adaptation of the co-op authority at ce3fb345. No network transport.
 const randomUUID=()=>globalThis.crypto.randomUUID();
 const randomInt=max=>{const a=new Uint32Array(1),limit=2**32-(2**32%max);do{crypto.getRandomValues(a);}while(a[0]>=limit);return a[0]%max;};
@@ -202,6 +203,7 @@ export class Authority {
     const roots=new Set(),wind=new Set(),rootsMerge=new Set(),windMerge=new Set();
     for(const g of games){for(const id of g.powers.active.roots?.targets||[])roots.add(id);for(const id of g.powers.active.whirlwind?.targets||[])wind.add(id);for(const a of g.mergeEffects)if(!a.ended)for(const id of a.targets||[])if(a.id==='venomis')rootsMerge.add(id);else if(a.id==='air')windMerge.add(id);}
     for(const e of w.enemies){
+      if(e.possessed){for(const g of games)detachControlEffects(g,e);continue;}
       e.mergeRooted=rootsMerge.has(e.id);e.mergeLifted=!isBoss(e)&&windMerge.has(e.id);
       e.rooted=e.state!=='dead'&&(roots.has(e.id)||e.mergeRooted);
       const lifted=e.state!=='dead'&&!isBoss(e)&&(wind.has(e.id)||e.mergeLifted);
@@ -210,15 +212,18 @@ export class Authority {
   }
   stepWorld(r,w) {
     const players=this.active(r,w.key);if(!players.length)return;
+    const visiblePlayers=players.filter(p=>!p.game.powers.active.niixxii);
+    const targets=visiblePlayers.length?visiblePlayers:players;
     for(const e of [...w.enemies]) {
+      if(e.possessed)continue;
       const protectedPlayers=e.state==='dead'?players.filter(p=>Math.abs(p.game.hero.x-e.spawnX)<=RESPAWN.safeDistance&&Math.abs(p.game.hero.y-e.spawnSurface.y)<=160):[];
-      const candidates=protectedPlayers.length?protectedPlayers:players;
+      const candidates=protectedPlayers.length?protectedPlayers:targets;
       const target=candidates.reduce((a,b)=>Math.hypot(a.game.hero.x-e.x,a.game.hero.y-e.y)<=Math.hypot(b.game.hero.x-e.x,b.game.hero.y-e.y)?a:b);
       const g=target.game,oldState=e.state;
       const contact=e.attack?.shape==='charge'?e.attack:e.pouncing?e:null;
       if(contact){contact.hitHeroes??=new Set();contact.hit=players.every(p=>contact.hitHeroes.has(p.id));}
       const oldBox=g.heroBox,oldHurt=g.hurt;
-      const hits=()=>players.filter(p=>this.inDanger(p.game,e)&&!contact?.hitHeroes.has(p.id));
+      const hits=()=>visiblePlayers.filter(p=>this.inDanger(p.game,e)&&!contact?.hitHeroes.has(p.id));
       // Boss AOE tests use an actual intersecting hero box, then apply the same
       // damage calculation to each intersecting hero, once at the original tick.
       g.heroBox=()=>Game.prototype.heroBox.call((hits()[0]||target).game);
@@ -229,13 +234,13 @@ export class Authority {
     // Sweep each projectile once, against the first eligible hero on its path.
     for(const shot of [...w.shots]) {
       const nx=shot.x+shot.vx*STEP,ny=shot.y+(shot.vy+(shot.gravity||0)*STEP)*STEP;
-      let target=players[0],first=Infinity;
-      for(const p of players){const t=segmentHit(shot.x,shot.y,nx,ny,p.game.heroBox(),5);if(t!==null&&t<first){target=p;first=t;}}
+      let target=targets[0],first=Infinity;
+      for(const p of visiblePlayers){const t=segmentHit(shot.x,shot.y,nx,ny,p.game.heroBox(),5);if(t!==null&&t<first){target=p;first=t;}}
       const g=target.game,previous=g.enemyShots;g.enemyShots=[shot];stepEnemyProjectiles(g,STEP);g.enemyShots=previous;
     }
     compactProjectiles(w.shots,w.pool);
     if(w.fight&&!w.cleared) {
-      const driver=players[0].game,complete=driver.completeBoss;
+      const driver=targets[0].game,complete=driver.completeBoss;
       driver.completeBoss=()=>false;
       // Hazards are updated below for every intersecting hero, not just driver.
       const hazards=driver.legendaryHazards;driver.legendaryHazards=[];
@@ -243,7 +248,7 @@ export class Authority {
       w.fight=driver.bossEncounter||w.fight;
       if(w.fight.boss.hp<=0&&w.enemies.every(e=>e.state==='dead'))this.completeWorld(r,w);
     }
-    for(const a of w.hazards){a.age+=STEP;a.life-=STEP;a.x=Math.max(240,Math.min(1700,a.x+a.vx*STEP));if(a.age>=a.next){a.next+=1;for(const p of players)if(overlaps(a,p.game.heroBox()))p.game.hurt(a.damage,a.x+a.w/2,a.source);}}
+    for(const a of w.hazards){a.age+=STEP;a.life-=STEP;a.x=Math.max(240,Math.min(1700,a.x+a.vx*STEP));if(a.age>=a.next){a.next+=1;for(const p of visiblePlayers)if(overlaps(a,p.game.heroBox()))p.game.hurt(a.damage,a.x+a.w/2,a.source);}}
     w.hazards.splice(0,w.hazards.length,...w.hazards.filter(a=>a.life>0&&a.source.hp>0));
   }
   inDanger(g,e) {

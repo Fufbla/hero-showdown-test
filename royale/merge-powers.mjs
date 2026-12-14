@@ -39,7 +39,7 @@ export const mergeMethods={
    }else if(a.id==='styrodog'){
     for(const e of this.enemies)if(e.state!=='dead'&&!a.hits.has(e.id)&&near(e,this.hero.x,this.hero.y,e.w/2+38)){if(this.damageEnemy(e,a.damage,{kind:'merge:styrodog',knock:35,face:a.face}))a.hits.add(e.id);}
    }else if(a.id==='venomis'){
-    for(const e of this.enemies)if(a.targets.includes(e.id)&&e.state!=='dead'){e.mergeRooted=true;e.rooted=true;if(tick&&a.age<=a.duration+1e-8)this.damageEnemy(e,a.damage*tick,{kind:'merge:venomis',stagger:false});}
+    for(const e of this.enemies)if(!e.possessed&&a.targets.includes(e.id)&&e.state!=='dead'){e.mergeRooted=true;e.rooted=true;if(tick&&a.age<=a.duration+1e-8)this.damageEnemy(e,a.damage*tick,{kind:'merge:venomis',stagger:false});}
    }else if(a.id==='air'){
     a.x+=a.face*65*dt;
     for(const e of this.enemies)if(e.state!=='dead'&&e.protection<=0&&(near(e,a.x,a.y,100)||a.targets.includes(e.id))){

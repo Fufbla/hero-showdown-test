@@ -16,7 +16,7 @@ import {updatePowerProgress} from '../compact-hud.mjs';
 const ids=['strength','fireball','roots','steel'];
 function game(){
  const g=new Game();g.hero.level=30;g.hero.coins=2000;g.enemies=[];g.started=true;
- g.powers.data=normalizePowers({levels:Object.fromEntries(POWER_IDS.map(id=>[id,1])),equipped:ids},30);
+ g.powers.data=normalizePowers({levels:Object.fromEntries(POWER_IDS.map(id=>[id,id==='niixxii'?0:1])),equipped:ids},30);
  return g;
 }
 function input(){return Object.assign(Object.create(Input.prototype),{enabled:true,controls:normalizeControls(),keys:new Set(),pointers:new Map(),padHeld:new Set(),edges:new Set(),tapCounts:new Map(),axis:0,vertical:0,padX:0,padY:0});}
@@ -88,4 +88,38 @@ for(const player of [0,1])test('co-op player '+(player+1)+' can cast and persist
  assert(session.games[player].powers.active.steel);assert(!session.games[1-player].powers.active.steel);
  await session.saveAll('four-slots');
  for(const snapshots of saves){assert(snapshots.length);const loaded=new Game({save:decodeSave(JSON.stringify(snapshots.at(-1)))});assert.deepEqual(loaded.powers.data.equipped,ids);}
+});
+
+test('Niixxii starts locked, debits one point at 99 and restores the original body and host',()=>{
+ for(const level of [98,99,120]){
+  const g=new Game();g.started=true;g.hero.level=level;
+  g.powers.data=normalizePowers(null,level);
+  const before=JSON.parse(g.save());
+  delete before.powers.levels.niixxii;delete before.powers.recovery.niixxii;
+  const migrated=migratePowerSnapshot(before);
+  assert.equal(migrated.powers.levels.niixxii,0);
+  assert.equal(migrated.powers.points,level-1);
+  assert(!Object.hasOwn(before.powers.levels,'niixxii'));
+  assert(g.visitTree());
+  assert.equal(g.upgradePower('niixxii').ok,level>=99);
+  assert.equal(g.equipPower(3,'niixxii'),level>=99);
+  if(level<99){
+   migrated.powers.levels.niixxii=1;
+   assert.throws(()=>guardPowerSave(before,migrated));continue;
+  }
+  assert.equal(g.powers.data.points,level-2);
+  const saved=guardPowerSave(before,JSON.parse(g.save()));
+  assert.equal(saved.powers.equipped[3],'niixxii');
+  assert(g.leaveTree());g.paused=false;
+  const e=g.enemies[0],hp=e.hp,h=g.hero,w=h.w,height=h.h;
+  Object.assign(h,{x:e.x,y:e.y,invulnerable:0});
+  assert(g.powers.activateSlot(3));assert(e.possessed);
+  assert(!g.hurt(100,h.x,{boss:true}));assert(!g.damageEnemy(e,9999));
+  const snapshot=captureProgress(g);
+  assert.equal(snapshot.powers.recovery.niixxii,30);
+  assert(decodeSave(JSON.stringify(snapshot)));
+  for(let i=0;i<300;i++)g.step(STEP);
+  assert(!e.possessed);assert.equal(e.hp,hp);assert.equal(h.w,w);assert.equal(h.h,height);
+  assert.equal(g.powers.cooldowns.niixxii,30);assert(h.invulnerable>=2-1e-8);
+ }
 });

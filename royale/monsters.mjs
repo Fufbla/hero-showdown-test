@@ -11,9 +11,10 @@ export function advancedEnemy(g,e,dt){
   const desperate=e.desperate=e.hp<=e.maxHp*.5;
   const peaceful=info.peaceful&&h.level<=3&&!e.provoked&&!desperate;
   const leash=desperate?Infinity:coast?225:400;
-  const engaged=!h.dead&&!peaceful&&!g.isSafeCamp()&&Math.abs(h.x-e.spawnX)<leash&&Math.abs(h.y-e.y)<(e.flying?240:coast?62:95);
+  const origin=e.patrolOrigin??e.spawnX;
+  const engaged=!g.powers.active.niixxii&&!h.dead&&!peaceful&&!g.isSafeCamp()&&Math.abs(h.x-origin)<leash&&Math.abs(h.y-e.y)<(e.flying?240:coast?62:95);
   const wander=coast?150:220;
-  const left=Math.max(e.surface.x+e.w/2+5,engaged?0:e.spawnX-wander),right=Math.min(e.surface.x+e.surface.w-e.w/2-5,engaged?Infinity:e.spawnX+wander);
+  const left=Math.max(e.surface.x+e.w/2+5,engaged?0:origin-wander),right=Math.min(e.surface.x+e.surface.w-e.w/2-5,engaged?Infinity:origin+wander);
   if(e.flying){const targetY=engaged?h.y-45:e.surface.y-50-Math.sin(g.time*(info.behavior==='phase'?3:1.8)+e.id)*18;g.moveEnemyAir(e,e.x,e.y+clamp(targetY-e.y,-110*dt,110*dt));}
   const move=speed=>{const nx=clamp(e.x+e.face*speed*(e.rooted?.5:1)*dt,left,right);if(e.flying)g.moveEnemyAir(e,nx,e.y);else e.x=nx;};
   if(['patrol','chase','desperation','idle'].includes(e.state)){
@@ -49,7 +50,7 @@ export function stepEnemyProjectiles(g,dt){
   for(const p of g.enemyShots){
     if(p.gravity)p.vy+=p.gravity*dt;
     const nx=p.x+p.vx*dt,ny=p.y+p.vy*dt;
-    const hit=segmentHit(p.x,p.y,nx,ny,h,5);let wall=null,surface=null;
+    const hit=g.powers.active.niixxii?null:segmentHit(p.x,p.y,nx,ny,h,5);let wall=null,surface=null;
     for(const s of g.surfaces){if(s.oneWay)continue;const t=segmentHit(p.x,p.y,nx,ny,s,5);if(t!==null&&(wall===null||t<wall)){wall=t;surface=s;}}
     let bounced=false;
     if(hit!==null&&(wall===null||hit<wall)){g.hurt(p.damage??g.monsterDamage(p.source),p.x,p.source);p.life=0;}

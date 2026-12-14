@@ -35,6 +35,13 @@ for(const id of POWER_IDS)for(const n of ranks)test(id+' rank '+n,()=>{
   if(a.reduction)assert(a.reduction<=.85);
   if(id==="strength")near(a.bossEffectiveness,1);
  }
+ if(id==='niixxii'){
+  const target=g.enemies.find(e=>e.type==='riftHound');
+  Object.assign(g.hero,{x:target.x,y:target.y});
+  assert(p.activate(id));assert(target.possessed);
+  assert.equal(s.duration,n+4);p.step(s.duration);
+  assert(!target.possessed);assert.equal(p.cooldowns.niixxii,30);return;
+ }
  if(id==='flight'){
   Object.assign(g.hero,{grounded:false,jumps:2});assert(p.startFlight());
   assert.equal(p.active.flight.duration,22+extra);
@@ -123,6 +130,16 @@ for(const id of POWER_IDS)for(const n of ranks)test(id+' '+n+' contacts and defe
   g.enemies=[e];
   const before=e.hp, incoming=e.boss?e.damage:g.monsterDamage(e);
   assert(incoming>0,foe);
+  if(id==='niixxii'){
+   assert.equal(p.activate(id),!e.boss);
+   if(!e.boss){
+    h.invulnerable=0;
+    assert.equal(g.hurt(incoming,e.x,e),false);
+    assert.equal(g.damageEnemy(e,100),false);
+    assert(p.activate(id));assert.equal(p.cooldowns.niixxii,30);
+   }
+   assert.equal(e.hp,before);continue;
+  }
   if(id==='speed'){
    near(p.speed,.6+.02*(n-20));
    near(p.attackRate,1.5+.01*(n-20));

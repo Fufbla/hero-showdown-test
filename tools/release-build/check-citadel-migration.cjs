@@ -53,7 +53,7 @@ console.log('99 armor levels and 990 skill stats match');
 for(const raw of profiles){
  const s=decodeSave(JSON.stringify(raw));assert(s);validateSnapshot(raw);
  for(const key of ['look','level','xp','coins','inventory','cosmetics','healthRoots','bossProgress','legendary','economy','arena'])assert.deepEqual(s[key],raw[key],key);
- assert.deepEqual(s.world.bossVictories,raw.world.bossVictories);assert.deepEqual(s.powers.levels,raw.powers.levels);
+ assert.deepEqual(s.world.bossVictories,raw.world.bossVictories);assert.deepEqual(s.powers.levels,{...raw.powers.levels,niixxii:0});
  assert.deepEqual(s.world.location,raw.world.location);
  const g=new Game({save:s});
  assert.equal(g.hero.level,s.level);assert.equal(g.hero.xp,s.xp);

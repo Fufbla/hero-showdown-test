@@ -1,3 +1,5 @@
+import {NIIXXII,possess,releaseHost,possessionStats} from '../niixxii.mjs';
+import {boardIndex} from '../world.mjs';
 import {retireMovementPower,ACTIVE_POWER_SLOTS,POWER_CAP} from '../../royale-v3-staging/power-policy.mjs';
 import {offensiveDamage,citadelMastery} from '../../royale/combat-tuning.mjs';
 import {groundedForRoots,releaseInvalidRoots} from '../../royale/roots-armor.mjs';
@@ -16,8 +18,9 @@ export function resolveAbilitySlots(data,merge=null) {
     slots.push({id:merge.ability,level:integer(merge.level,1,POWER_CAP),cooldownMultiplier:FUTURE_MERGE_SLOT.cooldownMultiplier});
   return slots;
 }
-export const POWER_IDS = ['strength','superKick','fireball','flight','steel','roots','speed','whirlwind','animalAllies','seismicSmash'];
+export const POWER_IDS = ['strength','superKick','fireball','flight','steel','roots','speed','whirlwind','animalAllies','seismicSmash','niixxii'];
 export const POWERS = Object.freeze({
+  niixxii: NIIXXII,
   strength: { name: 'Super Strength', icon: 'ϟ', cooldown: 8, offensive: true, summary: 'A heavy forward punch with an 86-unit force burst, beyond a normal punch. Only enemies in front can be struck.' },
   superKick: { name: 'Super Kick', icon: '⌁', cooldown: 6, after: true, offensive: true, summary: 'Two to six forward kicks with 105-unit motion trails, slightly beyond Super Strength. Each kick has its own impact.' },
   fireball: { name: 'Fireball', icon: '◉', cooldown: 5, offensive: true, summary: 'Straight shots. No homing, burning or ongoing damage.' },
@@ -48,6 +51,7 @@ export function equipmentStats(raw={}) {
 // Compute the original geared rank-20 cast once. Armor cannot grant a
 // purchased mastery milestone, even when effective rank exceeds 25.
 export function powerStats(id,level,options={}){
+  if(id==='niixxii')return possessionStats(level);
   const extra=masterySteps(level);
   const stats=baseStats(id,extra?BASE_RANK:level,options);
   if(!extra)return stats;
@@ -104,14 +108,14 @@ export function normalizePowers(raw,heroLevel,{strict=false,allowOverBudget=fals
   if(strict&&(!raw||!raw.levels))return null;
   // Apply the existing Agility retirement policy while preserving the new ledger.
   const migrated=retireMovementPower(raw,heroLevel,{allowOverBudget});if(!migrated)return null;
-  const added=['animalAllies','seismicSmash'];
+  const added=['animalAllies','seismicSmash','niixxii'];
   raw={...migrated,levels:{...migrated.levels,...Object.fromEntries(added.map(id=>[id,raw?.levels?.[id]??0]))},
     recovery:{...migrated.recovery,...Object.fromEntries(added.map(id=>[id,raw?.recovery?.[id]??0]))},
     equipped:Array.from({length:ACTIVE_SLOTS},(_,i)=>added.includes(raw?.equipped?.[i])?raw.equipped[i]:migrated.equipped[i])};
   const levels=Object.fromEntries(POWER_IDS.map(id=>[id,integer(raw?.levels?.[id],0,POWER_CAP)]));
   const spent=Object.values(levels).reduce((a,b)=>a+b,0),earned=Math.max(0,heroLevel-1);
   // Never silently refund or redistribute an invalid ledger.
-  if((!allowOverBudget&&spent>earned) || (strict && (!raw || !raw.levels || POWER_IDS.some(id=>!Number.isInteger(raw.levels[id]??(['animalAllies','seismicSmash'].includes(id)?0:undefined))||(raw.levels[id]??0)<0||(raw.levels[id]??0)>POWER_CAP)))) return null;
+  if((!allowOverBudget&&spent>earned) || (strict && (!raw || !raw.levels || POWER_IDS.some(id=>!Number.isInteger(raw.levels[id]??(added.includes(id)?0:undefined))||(raw.levels[id]??0)<0||(raw.levels[id]??0)>POWER_CAP)))) return null;
   const used=new Set(),equipped=Array.from({length:ACTIVE_SLOTS},(_,i)=>{
     const id=raw?.equipped?.[i];if(!POWER_IDS.includes(id)||POWERS[id].passive||!levels[id]||used.has(id))return null;used.add(id);return id;
   });
@@ -157,9 +161,10 @@ export class PowerSystem {
   }
   get speed(){return .02*masterySteps(this.data.levels.speed)+Math.min(.6,speedScale(this.data.levels.speed,.05,.6,this.game.equipment.speedLevels)+this.game.equipment.moveSpeed);}
   get attackRate(){return 1+.01*masterySteps(this.data.levels.speed)+Math.min(.5,speedScale(this.data.levels.speed,.03,.5,this.game.equipment.speedLevels)+this.game.equipment.attackSpeed);}
-  ready(id){return this.game.disruptedPower!==id&&POWER_IDS.includes(id)&&!!this.data.levels[id]&&!POWERS[id]?.passive&&!this.active[id]&&(this.cooldowns[id]||0)<=EPS;}
+  ready(id){return this.game.hero.level>=(POWERS[id]?.requiredLevel||1)&&this.game.disruptedPower!==id&&POWER_IDS.includes(id)&&!!this.data.levels[id]&&!POWERS[id]?.passive&&!this.active[id]&&(this.cooldowns[id]||0)<=EPS;}
   activateSlot(index){if(index===ACTIVE_SLOTS&&this.game.legendary?.active)return this.game.activateMerge();const slot=resolveAbilitySlots(this.data,this.mergeEntitlement)[index];return slot?.id?this.activate(slot.id,slot):false;}
   activate(id,slot=null) {
+    if(id==='niixxii')return possess(this.game,boardIndex);
     const g=this.game,h=g.hero,def=POWERS[id];
     const resolved=resolveAbilitySlots(this.data,this.mergeEntitlement).find(s=>s.id===id);
     if(g.paused||h.dead||g.disruptedPower===id||!POWER_IDS.includes(id)||def.passive||!resolved)return false;
@@ -257,6 +262,7 @@ export class PowerSystem {
   }
   end(id) {
     const state=this.active[id];if(!state)return;
+    if(id==='niixxii')releaseHost(this.game,state,boardIndex);
     this.cooldowns[id]=state.cooldown;delete this.active[id];
     if(id==='flight'){const h=this.game.hero;h.vy=Math.max(0,h.vy);h.jumpBuffer=0;if(!h.grounded)h.jumps=2;}
     if(id==='roots'||id==='whirlwind')for(const e of this.game.enemies)if(state.targets.includes(e.id)){
@@ -302,7 +308,7 @@ export class PowerSystem {
       if(id==='roots')releaseInvalidRoots(g,a);
       const before=a.age;a.age=Math.min(a.duration,a.age+dt);
       if(id==='roots'||id==='whirlwind'){
-        for(const e of g.enemies){if(!a.targets.includes(e.id)||e.state==='dead')continue;
+        for(const e of g.enemies){if(e.possessed||!a.targets.includes(e.id)||e.state==='dead')continue;
           if(id==='whirlwind'&&!isBoss(e)){
             const phase=a.age*8+e.id*2.4,lift=Math.min(1,a.age/.35);e.prevX=e.x;e.prevY=e.y;
             g.moveEnemyAir(e,e.liftOrigin.x+(a.x-e.liftOrigin.x)*lift+Math.sin(phase)*28*lift,e.liftOrigin.y-90*lift+Math.cos(phase)*18*lift);
@@ -316,7 +322,7 @@ export class PowerSystem {
     for(const burst of this.bursts){
       burst.next-=dt;
       while(burst.left>0&&burst.next<=EPS){
-        const p=this.projectilePool.acquire({x:h.x+burst.face*22,y:h.y-30,vx:burst.face*BALANCE.fireballSpeed,life:BALANCE.fireballLife,damage:burst.damage,pierce:burst.pierce});if(p)this.projectiles.push(p);
+        const p=this.projectilePool.acquire({x:h.x+burst.face*(this.active.niixxii?h.w*.45:22),y:h.y-(this.active.niixxii?Math.min(38,h.h*.52):30),vx:burst.face*BALANCE.fireballSpeed,life:BALANCE.fireballLife,damage:burst.damage,pierce:burst.pierce});if(p)this.projectiles.push(p);
         burst.left--;burst.next+=BALANCE.burstInterval;
       }
     }
@@ -339,7 +345,7 @@ export class PowerSystem {
   snapshot(){
     const recovery={...this.cooldowns};
     // Reloading discards transient effects, but cannot bypass their remaining recovery.
-    for(const [id,a] of Object.entries(this.active))recovery[id]=a.cooldown+(id==='superKick'?(a.left+1)*.39/this.attackRate:Math.max(0,a.duration-a.age));
+    for(const [id,a] of Object.entries(this.active))recovery[id]=id==='niixxii'?a.cooldown:a.cooldown+(id==='superKick'?(a.left+1)*.39/this.attackRate:Math.max(0,a.duration-a.age));
     return {movementPolicy:{...this.data.movementPolicy},resetRevision:this.data.resetRevision||0,levels:{...this.data.levels},equipped:[...this.data.equipped],recovery};
   }
 }

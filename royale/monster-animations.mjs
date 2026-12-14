@@ -1,3 +1,4 @@
+import {eyes as spiritEyes} from './niixxii-art.mjs';
 import {ReferenceMonsterAtlas,SPRITE_CELL,spriteFrame} from './monster-sprites.mjs';
 import {MONSTER_ANIMATIONS} from './monster-animation-catalog.mjs';
 import {TYPES} from './world.mjs';
@@ -71,9 +72,14 @@ export class AnimatedMonsterAtlas extends ReferenceMonsterAtlas{
  }
  draw(c,e,t,night=false){
   if(!MONSTER_ANIMATIONS[e.type])return super.draw(c,e,t,night);
-  const atlas=this.atlas(e.type,night);if(!atlas){this.fallback?.draw(c,e,t,night);return;}
+  const atlas=this.atlas(e.type,night);if(!atlas){this.fallback?.draw(c,e,t,night);if(e.possessed)spiritEyes(c,[[e.w*.18,-e.h*.55]],2.5);return;}
   const f=animationFrame(e,t),{w,h,columns,baseline}=ANIMATION_CELL;
   c.drawImage(atlas,f%columns*w,Math.floor(f/columns)*h,w,h,-w/2,-baseline,w,h);
+  if(e.possessed){
+   const meta=MONSTER_ANIMATIONS[e.type],scale=this.heights[e.type]/meta.referenceHeight;
+   const pts=(meta.eyes[f]||[]).map(([x,y])=>[(x-meta.anchor[0])*scale,(y-meta.anchor[1])*scale]);
+   spiritEyes(c,pts.length?pts:[[e.w*.18,-e.h*.6]],Math.max(2.2,scale*4));
+  }
  }
  get textureBytes(){return [...this.entries.values()].reduce((n,a)=>n+a.width*a.height*4,0);}
 }

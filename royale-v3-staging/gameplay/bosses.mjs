@@ -56,6 +56,7 @@ export const bossMethods={
     this.startBossScene('restart');this.emit('boss-entry',{snapshot});return true;
   },
   startBossScene(mode='restart'){
+    this.powers.end('niixxii');
     const h=this.hero;this.arenaScene={region:this.regionId,cleared:mode==='cleared',returnLocation:{x:h.x,y:h.y,face:h.face},surfaces:this.surfaces,enemies:this.enemies,camps:this.camps};
     this.powers.cancelEffects();this.clearEnemyShots();this.surfaces=arenaSurfaces();this.camps=[];
     Object.assign(h,{x:ARENA.heroX,prevX:ARENA.heroX,y:ARENA.floor,prevY:ARENA.floor,vx:0,vy:0,grounded:true,jumps:0,jumpBuffer:0,coyote:.1,attack:null,attackBuffer:null,face:1,invulnerable:1.2});
@@ -68,7 +69,7 @@ export const bossMethods={
     const scene=this.arenaScene;if(!scene)return false;
     this.powers.cancelEffects();this.cancelMergeEffects();this.legendaryHazards=[];this.disruptedPower=null;this.pendingLegendaryVictory=null;this.clearEnemyShots();this.hero.attack=null;this.hero.attackBuffer=null;
     this.surfaces=scene.surfaces;this.enemies=scene.enemies;this.camps=scene.camps;this.arenaScene=null;this.bossEncounter=null;
-    Object.assign(this.hero,{x:scene.returnLocation.x,prevX:scene.returnLocation.x,y:scene.returnLocation.y,prevY:scene.returnLocation.y,vx:0,vy:0,grounded:true,jumps:0,face:-1,invulnerable:1.5});
+    Object.assign(this.hero,{x:scene.returnLocation.x,prevX:scene.returnLocation.x,y:scene.returnLocation.y,prevY:scene.returnLocation.y,vx:0,vy:0,grounded:true,jumps:0,face:-1,invulnerable:Math.max(1.5,this.hero.invulnerable)});
     this.combatTimer=reason==='defeat'?0:5;this.emit('arena-exit',{reason});return true;
   },
   bossDamaged(b){

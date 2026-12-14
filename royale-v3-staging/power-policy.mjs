@@ -2,7 +2,7 @@
 import {LEVEL_CAP,xpForLevel,maximumHP} from './levels.mjs';
 export const MOVEMENT_POLICY_VERSION=1;
 export const ACTIVE_POWER_SLOTS=4;
-export const NEW_POWER_IDS=Object.freeze(['animalAllies','seismicSmash']);
+export const NEW_POWER_IDS=Object.freeze(['animalAllies','seismicSmash','niixxii']);
 export const CURRENT_POWER_IDS=Object.freeze(['strength','superKick','fireball','flight','steel','roots','speed','whirlwind',...NEW_POWER_IDS]);
 export const POWER_CAP=25;
 const int=n=>Number.isInteger(n)&&n>=0&&n<=POWER_CAP;
@@ -14,6 +14,8 @@ export function retireMovementPower(raw,heroLevel,{allowOverBudget=false}={}){
  const resetRevision=raw?.resetRevision??0;
  if(!Number.isSafeInteger(resetRevision)||resetRevision<0)return null;
  if(!legacyRefund(removed)||prior&&(prior.version!==1||!legacyRefund(prior.refunded)))return null;
+ if(heroLevel<99&&(raw?.levels?.niixxii||raw?.equipped?.includes?.('niixxii')))return null;
+ if(raw?.equipped?.includes?.('niixxii')&&!(raw?.levels?.niixxii>0))return null;
  if(raw?.levels){
   const values=CURRENT_POWER_IDS.map(id=>raw.levels[id]??(NEW_POWER_IDS.includes(id)?0:undefined));
   if(values.some(n=>!int(n)))return null;

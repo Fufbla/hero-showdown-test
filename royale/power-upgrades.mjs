@@ -10,6 +10,7 @@ export function hudEquipError(game, slot, id) {
   if (game.hero.dead || !game.canSave()) return 'Leave combat before changing powers.';
   const powers = game.powers, current = powers.data.equipped[slot];
   if (id !== null) {
+    if(game.hero.level<POWERS[id]?.requiredLevel)return 'Requires hero level 99.';
     if (!POWER_IDS.includes(id) || POWERS[id].passive || !powers.data.levels[id]) return 'Choose a learned active power.';
     const other = powers.data.equipped.indexOf(id);
     if (other === slot) return `Equipped in slot ${other + 1}`;

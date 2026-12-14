@@ -1,0 +1,26 @@
+.niixxii-icon,.power-choice[data-power="niixxii"] b,.power-button[data-spirit="yes"] b,.cooldown-icon[data-spirit="yes"] b,.picker-power[data-spirit="yes"] b {
+ background:url("./niixxii.svg") center / contain no-repeat!important;
+ color:transparent!important; text-shadow:none!important; filter:drop-shadow(0 0 4px #9841fc);
+}
+.power-button[data-spirit="yes"] b {display:inline-grid!important; min-width:1.5em;min-height:1.5em}
+.cooldown-icon[data-spirit="yes"] b{display:block;width:100%;height:100%}
+.power-button[data-spirit="yes"].active,.cooldown-icon[data-spirit="yes"].is-active {box-shadow:inset 0 0 10px #9620ef,0 0 10px #de92ff!important;border-color:#ffcdff!important}
+.power-button[data-spirit="yes"].active{opacity:1!important; pointer-events:auto!important}
+#spirit-clock {position:fixed;top:22%;left:50%;transform:translateX(-50%);z-index:12;
+ display:flex;align-items:center;gap:.55rem;pointer-events:none;
+ background:linear-gradient(120deg,#130523fa,#30134bee);border:1px solid #b777ff; border-radius:2rem;box-shadow:0 3px 16px #1301269e;
+ color:#fff; font:800 1rem/1.25 system-ui,sans-serif; white-space:nowrap;
+ padding:.3rem 1rem .3rem .42rem;font-variant-numeric:tabular-nums}
+#spirit-clock::before {content:"";width:2rem;height:2rem;background:url(./niixxii.svg) center/contain no-repeat}
+#spirit-clock[hidden],body:not([data-screen="play"]) #spirit-clock{display:none!important}
+#spirit-clock.urgent{border-color:white;color:#ffc6ff}
+#power-detail .spirit-info,.spirit-info {background:#210d3c;color:#f5e5ff;line-height:1.45;border-radius:10px;padding:.65rem .75rem;font-size:1rem}
+.spirit-info::before {content:"";display:block;float:left;margin-right:9px;width:36px;height:36px;background:url(./niixxii.svg) center/contain no-repeat}
+@media(max-height:540px){#spirit-clock{padding:.13rem .8rem .13rem .2rem;font-size:.875rem;top:21%}#spirit-clock::before{width:1.65rem;height:1.65rem}}
+.power-button[data-rest]::after{content:attr(data-rest)!important;position:absolute!important;inset:0!important;display:grid!important;place-items:center!important;font:bold 15px/1 system-ui!important;text-shadow:0 1px 3px #000;background:#14062799!important;color:#fff!important;z-index:8;pointer-events:none;transform:none!important}
+@media (min-width:701px) and (max-width:990px) {
+ .landscape-game.game-view #boss-hud {left:calc(50% - 49px); width:clamp(144px,calc(100vw - 580px),260px)}
+}
+@media (max-width:700px) {
+ .landscape-game.game-view #stage:has(#boss-hud:not([hidden])) .world-clock {position:absolute;right:12px;top:54px}
+}

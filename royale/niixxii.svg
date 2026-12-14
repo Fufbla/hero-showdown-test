@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100">
+<defs>
+ <radialGradient id="a"><stop stop-color="#080415"/><stop offset=".67" stop-color="#291050"/><stop offset=".89" stop-color="#a85bff"/><stop offset="1" stop-color="#3c1b75"/></radialGradient>
+ <linearGradient id="b" x2=".4" y2="1"><stop stop-color="#fff2ff"/><stop offset=".42" stop-color="#d88cff"/><stop offset="1" stop-color="#690ce2"/></linearGradient>
+ <filter id="glow" x="-80%" y="-100%" width="260%" height="300%"><feGaussianBlur stdDeviation="3"/></filter>
+ <path id="wisp" d="M0 41 Q-45 24-40-12 Q-39 0-31 3 Q-44-22-19-41 Q-27-28-17-19 Q-16-36-3-46 Q-10-24 0-21 L9 25Z"/>
+ <path id="eye" d="M-31-8 Q-22-7-4 4 Q-11 14-23 7 Q-29 2-31-8Z"/>
+</defs>
+<circle r="47" fill="url(#a)"/><g fill="url(#b)"><use href="#wisp"/><use href="#wisp" transform="scale(-1 1)"/></g>
+<path fill="#09051c" d="M0 37Q-32 27-34-13L-19-7Q-25-19-20-28L-10-18 0-31 10-18 20-28Q25-19 19-7L34-13Q32 27 0 37Z"/>
+<g fill="#c459ff" stroke="#c025ff" stroke-width="7" filter="url(#glow)"><use href="#eye"/><use href="#eye" transform="scale(-1 1)"/></g>
+<g fill="#fff5ff" stroke="#ed9fff" stroke-width="1.8"><use href="#eye"/><use href="#eye" transform="scale(-1 1)"/></g>
+<path d="M0-19L4-12 0-6-4-12Z" fill="#bd77ff"/>
+</svg>

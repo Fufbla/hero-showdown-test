@@ -87,3 +87,26 @@ test('Co-op cloud reset uses its own account, drains saves and blocks retry afte
 test('Deploy source uses exactly the client power ledger and reset calculator',()=>{for(const name of ['power-policy.mjs','power-reset.mjs'])assert.equal(fs.readFileSync('royale/four-powers/backend-v3/deploy/'+name,'utf8'),fs.readFileSync('royale-v3-staging/'+name,'utf8'));});
 
 test('Every approved production skill preview attaches without sandbox dependencies',t=>{const children=[];const oldDoc=globalThis.document,oldRAF=globalThis.requestAnimationFrame;globalThis.document={createElement:tag=>({tag,setAttribute(){}})};globalThis.requestAnimationFrame=()=>1;t.after(()=>{globalThis.document=oldDoc;globalThis.requestAnimationFrame=oldRAF;});for(const id of POWER_IDS)appendPowerPreview({append:node=>children.push(node)},id,game());assert.equal(children.length,4);assert.ok(children.every(n=>n.tag==='canvas'));});
+
+test('Existing cloud heroes can buy Niixxii from level 99 and reset it without losing unrelated progress',async()=>{
+ for(const level of [98,99,120]){
+  const g=game();g.hero.level=level;
+  const old=JSON.parse(g.save());old.powers.points=level-26;
+  delete old.powers.levels.niixxii;delete old.powers.recovery.niixxii;
+  const b=backend(old),next=structuredClone(old);
+  next.powers.levels.niixxii=1;next.powers.points--;next.powers.equipped[3]='niixxii';
+  const save=await b.request({action:'save',slot:1,revision:7,snapshot:next});
+  if(level===98){assert.equal(save.status,409);assert.equal(b.writes(),0);continue;}
+  assert.equal(save.status,200);
+  const data=b.row.snapshot;
+  assert.equal(data.powers.levels.niixxii,1);assert.equal(data.powers.equipped[3],'niixxii');
+  assert.equal(data.powers.points,level-27);
+  assert.equal((await b.request({action:'save',slot:1,revision:8,snapshot:old})).status,409);
+  const reset=await b.request({action:'reset-powers',slot:1,revision:8,snapshot:data,confirmed:true});
+  assert.equal(reset.status,200);
+  assert.equal(b.row.snapshot.powers.levels.niixxii,0);
+  assert.equal(b.row.snapshot.powers.points,level-1);
+  assert.equal(b.row.snapshot.coins,old.coins-1000);
+  for(const key of ['world','inventory','cosmetics','bossProgress','look'])assert.deepEqual(b.row.snapshot[key],old[key]);
+ }
+});

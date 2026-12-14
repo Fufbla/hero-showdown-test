@@ -1,3 +1,4 @@
+import {eyes as spiritEyes,drawHost,drawExit} from '../../royale/niixxii-art.mjs';
 import {drawEclipseEnemy} from '../../royale/phase-eight/art.mjs';
 import {costumeForState} from '../costumes/catalog.mjs';
 import {outfitTrial} from '../costumes/trial.mjs';
@@ -71,11 +72,23 @@ export class Renderer {
   }
   // Shared solo/co-op presentation; the caller owns the world camera.
   drawPlayer(game,alpha,dt,{cloth=this.cloth}={}){const savedCostume=costumeForState(game.cosmetics,game.look),costume=this.prototypeSession?outfitTrial.selected(savedCostume):savedCostume;const c=this.c,h=game.hero,t=game.time;
-    const attackPresentation=this.prototypeSession&&!costume&&kingJamesSprites.selected(game.look)&&kingJamesAttackFX.ready;
+    const attackPresentation=this.prototypeSession&&!game.powers.active.niixxii&&!costume&&kingJamesSprites.selected(game.look)&&kingJamesAttackFX.ready;
     if(attackPresentation){drawPowerWorld(c,{...game,powers:{...game.powers,projectiles:[]}});kingJamesAttackFX.world(c,game);}else drawPowerWorld(c,game);
     drawMergeWorld(c,game);
     const pos=globalThis.HealthiaMotionCore?.renderPosition({x:h.prevX,y:h.prevY,face:h.prevFace},{x:h.x,y:h.y,face:h.face},alpha,h.dead)||{x:lerp(h.prevX,h.x,alpha),y:lerp(h.prevY,h.y,alpha)};
     let visualHero={...h,cycle:h.cycle-(1-alpha)*Math.abs(h.x-h.prevX)/52,attack:h.attack?{...h.attack,age:Math.max(0,h.attack.age-(1-alpha)/60*game.powers.attackRate)}:null};
+    if(game.powers.active.niixxii){
+      drawHost(c,game,visualHero,pos,MONSTER_HEIGHT,ATTACKS,e=>{
+        if(drawEclipseEnemy(c,e,t,1))return;
+        if(e.legendaryHelper){
+          this.bossArt.step(e,t,0);this.bossArt.draw(c,e,{time:t,alpha:1});
+          spiritEyes(c,[[e.face*9,-e.h*.72]],3);return;
+        }
+        c.save();c.scale(e.face,1);this.monsterAtlas.draw(c,e,t,false);c.restore();
+      });
+      return pos;
+    }
+    drawExit(c,game,pos);
     if(h.dead&&!h.grounded){
       const floor=Math.min(...game.surfaces.filter(s=>h.x+h.w/2>s.x&&h.x-h.w/2<s.x+s.w&&s.y>=h.y).map(s=>s.y));
       pos.y=Math.min(floor,h.y+520*h.defeatAge*h.defeatAge);visualHero={...h,grounded:pos.y>=floor};
@@ -139,7 +152,7 @@ export class Renderer {
     for(const s of game.surfaces)if(visible(s.x,s.y,s.w,s.h+80))this.terrain(s);
     if(!game.arenaScene){worldLandmarks(c,game,this.camera,this.width);}else{drawArena(c,game);if(game.arenaScene.legendary)drawLegendaryWorld(c,game);}
     for(const shot of game.enemyShots){if(!visible(shot.x-12,shot.y-12,24,24))continue;if(drawBossShot(c,shot,t))continue;oval(c,shot.x,shot.y,7,5,shot.color,'#283b43',2);line(c,[[shot.x-shot.vx*.025,shot.y-shot.vy*.025],[shot.x,shot.y]],'#eadcac',2);}
-    for(const e of game.enemies){const vw=e.boss||e.legendaryHelper?e.w:Math.max(e.w,192),vh=e.boss||e.legendaryHelper?e.h:Math.max(e.h,MONSTER_HEIGHT[e.type]||e.h);if(visible(e.x-vw/2,e.y-vh-40,vw,vh+50))this.enemy(e,t,alpha);}
+    for(const e of game.enemies){if(e.possessed)continue;const vw=e.boss||e.legendaryHelper?e.w:Math.max(e.w,192),vh=e.boss||e.legendaryHelper?e.h:Math.max(e.h,MONSTER_HEIGHT[e.type]||e.h);if(visible(e.x-vw/2,e.y-vh-40,vw,vh+50))this.enemy(e,t,alpha);}
     this.drawPlayer(game,alpha,dt);
     for(const p of this.particles){if(p.life<=0)continue;if(!game.paused){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=210*dt;}c.globalAlpha=Math.max(0,p.life/p.max);oval(c,p.x,p.y,p.size,p.size,p.color);}c.globalAlpha=1;
     // Small foreground details give continuous ground a readable silhouette.

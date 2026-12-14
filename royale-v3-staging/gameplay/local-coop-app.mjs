@@ -247,10 +247,14 @@ function renderPanel(i){
     if(current){const clear=button(`Clear Slot ${slot+1}`,()=>act(i,'equipPower',[slot,null]),!g.canSave());clear.dataset.menuKey=`clear-slot-${slot}`;slots.append(clear);}
    }
    for(const [id,def] of Object.entries(POWERS)){
-    const owned=g.powers.data.levels[id]>0,choice=button(`${def.icon} ${def.name} · Lv ${g.powers.data.levels[id]}/${POWER_CAP}${g.powers.data.levels[id]===POWER_CAP?" ★":""}${def.passive?' · Passive':''}`,()=>{
+    const owned=g.powers.data.levels[id]>0,choice=button(g.hero.level<def.requiredLevel?'Niixxii · Locked until hero level 99':`${def.icon} ${def.name} · Lv ${g.powers.data.levels[id]}/${POWER_CAP}${g.powers.data.levels[id]===POWER_CAP?" ★":""}${def.passive?' · Passive':''}`,()=>{
      p.selectedPower=id;if(p.chooseSlot!==undefined){const slot=p.chooseSlot;delete p.chooseSlot;void act(i,'equipPower',[slot,id]);}else{renderPanel(i);focusMenu(i,'assign-slot-0');}
     },!owned||def.passive||!g.canSave());choice.dataset.menuKey=`power-choice-${id}`;choice.setAttribute('aria-pressed',String(p.selectedPower===id));
-    const upgrade=button('+1',()=>act(i,'upgradePower',[id,1]),!g.nearTree()||!g.canSave()||!g.powers.data.points||g.powers.data.levels[id]>=POWER_CAP);upgrade.setAttribute('aria-label',`Upgrade ${def.name}`);row('',choice,upgrade);
+    const upgrade=button('+1',()=>act(i,'upgradePower',[id,1]),!g.upgradePreview(id,1).ok||!g.canSave());upgrade.setAttribute('aria-label',`Upgrade ${def.name}`);row('',choice,upgrade);
+    if(id==='niixxii'){
+      const rank=g.powers.data.levels[id],info=el('p',def.summary+' '+(rank?(rank+4)+' s':'Unlearned')+' · '+(rank===POWER_CAP?'Maximum rank':'Next rank '+(rank+5)+' s')+' · 30 s cooldown after exit.');
+      info.className='spirit-info';content.append(info);
+    }
    }
    if(p.selectedPower||p.chooseSlot!==undefined)content.append(button('Cancel power selection',()=>{p.selectedPower=null;delete p.chooseSlot;renderPanel(i);}));
    const reset=skillResetPreview(g);
@@ -373,6 +377,15 @@ function frame(now){
  }catch(error){void recoverSession(error);}
  finally{requestAnimationFrame(frame);}
 }
+window.addEventListener('pagehide',()=>{
+ if(!session)return;
+ let released=false;
+ for(const i of session.active){
+  const powers=session.games[i].powers;
+  if(powers.active.niixxii){powers.end('niixxii');released=true;}
+ }
+ if(released)void saveAll();
+});
 window.addEventListener('blur',()=>{if(session)openMenu();});document.addEventListener('visibilitychange',()=>{if(document.hidden&&session){openMenu();void saveAll();}last=performance.now();accumulator=0;});window.addEventListener('beforeunload',e=>{if(session){e.preventDefault();e.returnValue='';}});
 requestAnimationFrame(frame);
 try{artReady=await prepareStyleCMaterials();if(!artReady)throw Error('Hero artwork did not load. Reload to try again.');}catch(e){note(e.message);}

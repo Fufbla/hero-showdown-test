@@ -1,3 +1,4 @@
+import {syncHost,saveExitPoint} from './niixxii.mjs';
 import {BASIC_GROWTH,HIT_GRACE,damageToEnemy,damageToHero} from './combat-tuning.mjs';
 import {normalizeLoot,expireLoot,nearbyInteractions,stepLoot,selectedInteraction,pickupLoot} from './world-loot.mjs';
 import {sharedNow} from './shared-clock.mjs';
@@ -113,10 +114,11 @@ export class Game {
   }
   attackDefinition(kind) {return {...ATTACKS[kind],damage:ATTACKS[kind].damage+BASIC_GROWTH[kind]*(this.hero.level-1)+this.equipment.damage+this.equipment.strength*.5};}
   markCombat(){this.combatTimer=PROGRESSION.combatGrace;}
-  inCombat(){return !!this.bossEncounter||this.combatTimer>1e-8||!!this.hero.attack||Object.entries(this.powers.active).some(([id])=>POWERS[id].offensive)||this.powers.projectiles.length>0||this.powers.bursts.length>0||this.enemyShots.length>0||this.mergeEffects.some(e=>e.offensive)||this.mergeShots.length>0;}
+  inCombat(){return !!this.powers.active.niixxii||!!this.bossEncounter||this.combatTimer>1e-8||!!this.hero.attack||Object.entries(this.powers.active).some(([id])=>POWERS[id].offensive)||this.powers.projectiles.length>0||this.powers.bursts.length>0||this.enemyShots.length>0||this.mergeEffects.some(e=>e.offensive)||this.mergeShots.length>0;}
 
   nearTree(){return !this.hero.dead&&(this.treeVisit||(!this.arenaScene&&this.hero.grounded&&Math.abs(this.hero.x-BALANCE.tree.x)<85&&Math.abs(this.hero.y-BALANCE.tree.y)<40));}
   upgradePreview(id,count=1){
+    if(this.hero.level<POWERS[id]?.requiredLevel)return {ok:false,error:'Niixxii unlocks at hero level 99.'};
     if(!Object.hasOwn(POWERS,id))return {ok:false,error:'Unknown power.'};
     const levels=this.powers.data.levels,current=levels[id];
     if(!Number.isInteger(count)||count<1||current+count>POWER_CAP)return {ok:false,error:`Choose 1–${POWER_CAP} levels within the ability cap.`};
@@ -131,13 +133,14 @@ export class Game {
     this.recordEconomy('upgrade');this.emit('upgrade',{id,count});return preview;
   }
   equipPower(index,id){
+    if(this.hero.level<POWERS[id]?.requiredLevel)return false;
     if(!Number.isInteger(index)||index<0||index>=ACTIVE_SLOTS||this.inCombat()||!this.paused||this.hero.dead)return false;
     if(id!==null&&(!Object.hasOwn(POWERS,id)||POWERS[id].passive||!this.powers.data.levels[id]))return false;
     const slots=this.powers.data.equipped,old=slots[index],other=slots.indexOf(id);
     if(id!==null&&other>=0&&other!==index)slots[other]=old;else if(old&&old!==id)this.powers.end(old);slots[index]=id;return true;
   }
   damageEnemy(e,amount,{kind='punch',knock=0,face=this.hero.face,stagger=true}={}){
-    if(e.state==='dead'||e.protection>0||!Number.isFinite(amount)||amount<=0)return false;
+    if(e.possessed||e.state==='dead'||e.protection>0||!Number.isFinite(amount)||amount<=0)return false;
     amount=damageToEnemy(amount,this.hero.level,e);
     if(e.legendary&&e.state==='active'&&e.attack?.shape==='barrier')amount*=.5;
     this.markCombat();e.provoked=true;e.hp=Math.max(0,e.hp-amount);e.flash=.12;
@@ -168,6 +171,10 @@ export class Game {
     const h = this.hero, a = h.attack;
     if (!a) return null;
     const reach = ATTACKS[a.kind].reach;
+    if(this.powers.active.niixxii){
+      const w=reach+Math.max(0,h.w/2-17),top=Math.max(48,h.h*.82);
+      return {x:a.face>0?h.x+2:h.x-w-2,y:h.y-top,w,h:top-1};
+    }
     return { x: a.face > 0 ? h.x + 3 : h.x - reach - 3, y: h.y - 71, w: reach, h: 69 };
   }
   emit(type, data = {}) { this.events.push({ type, ...data }); }
@@ -203,7 +210,7 @@ export class Game {
   hurt(amount, fromX, source = {}) {
     const h = this.hero;
     if (Object.hasOwn(TYPES,source.type)&&!isBoss(source)&&this.isSafeCamp())return false;
-    if (h.invulnerable > 0 || h.dead || !Number.isFinite(amount) || amount<=0) return false;
+    if (this.powers.active.niixxii || h.invulnerable > 1e-8 || h.dead || !Number.isFinite(amount) || amount<=0) return false;
     // Keep per-attack deduplication as well as shared post-hit protection, so a
     // lingering volley cannot hit again when the short protection expires.
     this.hitRecovery??=new Map();this.hitEvents??=new Map();
@@ -275,7 +282,7 @@ export class Game {
     this.activateCheckpoint();
     h.dodgeAge=(h.dodgeAge??100)+dt;h.jumpAge += dt; h.hurtAge += dt; h.respawnAge += dt;h.castAge=(h.castAge??100)+dt;
     for(let i=0;i<=ACTIVE_SLOTS;i++)if(input.powers?.[i])this.powers.activateSlot(i);
-    h.invulnerable = Math.max(0, h.invulnerable - dt); h.stun = Math.max(0, h.stun - dt); h.landing = Math.max(0, h.landing - dt);
+    if(this.spiritExit?.time!==this.time)h.invulnerable = Math.max(0, h.invulnerable - dt); h.stun = Math.max(0, h.stun - dt); h.landing = Math.max(0, h.landing - dt);
     h.coyote = Math.max(0, h.coyote - dt); h.jumpBuffer = Math.max(0, h.jumpBuffer - dt);
     if (!h.grounded && h.coyote <= 0 && h.jumps === 0) h.jumps = 1;
     if(h.dropThrough){h.dropThrough.time-=dt;if(h.dropThrough.time<=0)h.dropThrough=null;}
@@ -294,7 +301,7 @@ export class Game {
     }
     if(this.powers.flying){h.vy=approach(h.vy,(input.vertical?clamp(Number(input.vertical),-1,1):this.powers.active.flight.age<.35?-1:0)*BALANCE.flightSpeed,1200*dt);if(h.y<(this.arenaScene?120:-360)){h.y=this.arenaScene?120:-360;h.vy=Math.max(0,h.vy);}}
     this.applyMergeMovement();this.moveHero(dt);
-    if (h.y > DEATH_Y) { this.defeat(); return; }
+    if (h.y > DEATH_Y) { if(this.powers.active.niixxii)this.powers.end('niixxii');else this.defeat();return; }
     if(input.heal)this.useHealthRoot();
     if(input.nextTarget){const previous=selectedInteraction(this)?.id;this.portalPickupGuard=null;const list=nearbyInteractions(this),i=list.findIndex(t=>t.id===previous);this.interactionTarget=list[(i+1)%list.length]?.id;}
     if (input.interact) this.interact();
@@ -315,13 +322,27 @@ export class Game {
       const candidates=this.enemies.filter(e=>e.state!=='dead'&&e.protection<=0&&!attack.targets.has(e.id)&&overlaps(box,{x:e.x-e.w/2,y:e.y-e.h,w:e.w,h:e.h})).sort((a,b)=>Math.abs(a.x-h.x)-Math.abs(b.x-h.x)||a.id-b.id);
       this.powers.melee(attack,candidates);
     }
+    syncHost(this);
     for (const e of this.enemies) this.stepEnemy(e, dt);
     stepEnemyProjectiles(this,dt);this.stepEncounter(dt);if(!this.arenaScene)this.enterBoard(boardIndex(h.x));
     h.cycle += Math.abs(h.x - h.prevX) / 52;
     h.pose = h.stun > 0 ? 'hurt' : h.attack ? h.attack.kind : !h.grounded ? (h.vy < 0 ? 'jump' : 'fall') : h.landing > 0 ? 'land' : Math.abs(h.vx) > 220 ? 'run' : Math.abs(h.vx) > 8 ? 'walk' : 'idle';
     if (!this.arenaScene&&this.regionId===1&&h.x >= 5860 && !this.reachedEnd) { this.reachedEnd = true; this.emit('destination'); }
   }
+  possessionSaveLocation(){return saveExitPoint(this,boardIndex);}
   stepEnemy(e, dt) {
+    if(e.possessed)return;
+    if(this.powers.active.niixxii && e.state!=='dead'){
+      if(isBoss(e)){
+        e.prevX=e.x;e.prevY=e.y;e.flash=Math.max(0,e.flash-dt);
+        if(e.airborne&&!e.flying){e.y=600;e.airborne=false;}
+        e.state='idle';e.age=0;e.attack=null;
+        this.onBossVisualStep?.(e,this.time,dt,e.x+e.face);
+        return;
+      }
+      if(e.state==='warn'||e.state==='strike'){e.state='patrol';e.age=0;}
+      e.pouncing=false;
+    }
     if(isBoss(e)&&e.type.startsWith('boss-')){if(e.legendary)stepLegendaryBoss(this,e,dt);else stepBoss(this,e,dt);this.onBossVisualStep?.(e,this.time,dt,this.hero.x);return;}
     if(e.state==='dead')e.deadAge=(e.deadAge||0)+dt;
     if(e.summoned&&e.state==='dead')return;
@@ -329,7 +350,7 @@ export class Game {
     if (e.state === 'dead') {
       e.respawn -= dt;
       if (e.respawn <= 0 && (Math.abs(this.hero.x - e.spawnX) > RESPAWN.safeDistance || Math.abs(this.hero.y - e.spawnSurface.y) > 160)) {
-        e.desperate=false;e.deadAge=0;e.flinchGuard=0;e.provoked=false;e.rewarded=false;e.pouncing=false;e.airVx=0;e.surface=e.spawnSurface||e.surface;e.x = e.prevX = e.spawnX;e.y=e.prevY=e.surface.y-(e.flying?50:0);e.airborne=false;e.lifted=false;e.rooted=false;e.vy=0; e.hp = e.maxHp; e.state = 'patrol'; e.age = 0; e.protection = 1; this.emit('spawn', { x: e.x, y: e.y });
+        e.patrolOrigin=undefined;e.desperate=false;e.deadAge=0;e.flinchGuard=0;e.provoked=false;e.rewarded=false;e.pouncing=false;e.airVx=0;e.surface=e.spawnSurface||e.surface;e.x = e.prevX = e.spawnX;e.y=e.prevY=e.surface.y-(e.flying?50:0);e.airborne=false;e.lifted=false;e.rooted=false;e.vy=0; e.hp = e.maxHp; e.state = 'patrol'; e.age = 0; e.protection = 1; this.emit('spawn', { x: e.x, y: e.y });
       }
       return;
     }
@@ -353,7 +374,7 @@ export class Game {
     const h=this.hero;
     this.world.checkpoint=this.world.checkpoint.region===this.regionId?{region:this.regionId,index:this.checkpoint}:this.world.checkpoint;
     if(!this.world.activated.includes(`${this.world.checkpoint.region}:${this.world.checkpoint.index}`))this.world.activated.push(`${this.world.checkpoint.region}:${this.world.checkpoint.index}`);
-    const location=this.arenaScene?{...this.arenaScene.returnLocation,hp:h.hp,vx:0,vy:0,jumps:0}:{x:h.x,y:h.y,face:h.face,hp:h.hp,vx:h.vx,vy:this.powers.flying?Math.max(0,h.vy):h.vy,jumps:h.jumps};
+    const location=this.arenaScene?{...this.arenaScene.returnLocation,hp:h.hp,vx:0,vy:0,jumps:0}:this.possessionSaveLocation()??{x:h.x,y:h.y,face:h.face,hp:h.hp,vx:h.vx,vy:this.powers.flying?Math.max(0,h.vy):h.vy,jumps:h.jumps};
     for(const region of this.world.bossVictories)if(!this.bossProgress.records[region])this.bossProgress.records[region]=initialBossProgress([region]).records[region];
     const world={...this.world,region:this.regionId,location,monsters:(this.arenaScene?.enemies||this.enemies).filter(e=>!isBoss(e)&&!e.summoned).map(e=>({id:e.id,type:e.type,hp:e.hp,respawn:Math.max(0,e.respawn)}))};
     const legendary={...this.legendary,recovery:this.mergeSnapshot()};

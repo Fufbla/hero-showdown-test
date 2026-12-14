@@ -13,7 +13,7 @@ export function captureProgress(game){
  let g=game;if(g.hero.dead){g=decodeRuntime(encodeRuntime(game));g.respawn();}
  const h=g.hero,arena=g.pendingBossEntry||(g.arenaScene?(g.arenaScene.legendary?{legendary:g.arenaScene.legendary,mode:g.arenaScene.cleared?'cleared':'restart'}:{region:g.regionId,mode:g.arenaScene.cleared?'cleared':'restart'}):null);
  const checkpoint=g.world.checkpoint.region===g.regionId?{region:g.regionId,index:g.checkpoint}:g.world.checkpoint;
- const location=g.arenaScene?{...g.arenaScene.returnLocation,hp:h.hp,vx:0,vy:0,jumps:0}:{x:h.x,y:h.y,face:h.face,hp:h.hp,vx:h.vx,vy:g.powers.flying?Math.max(0,h.vy):h.vy,jumps:h.jumps};
+ const location=g.arenaScene?{...g.arenaScene.returnLocation,hp:h.hp,vx:0,vy:0,jumps:0}:g.possessionSaveLocation()??{x:h.x,y:h.y,face:h.face,hp:h.hp,vx:h.vx,vy:g.powers.flying?Math.max(0,h.vy):h.vy,jumps:h.jumps};
  return structuredClone({version:9,loot:g.loot.filter(o=>o.expiresAt>g.now()).map(({localDropId,...o})=>o),legendary:{...g.legendary,recovery:g.mergeSnapshot()},economy:g.economy,cosmetics:wearableCosmetics(g.cosmetics,g.look),sanctuary:g.sanctuary,bossProgress:g.bossProgress,arena,powers:g.powers.snapshot(),look:g.look,outfit:g.outfit,level:h.level,xp:h.xp,coins:h.coins,checkpoint:g.checkpoint,kills:g.kills,species:[...g.species],reachedEnd:g.reachedEnd,healthRoots:g.healthRoots,inventory:g.inventory,world:{...g.world,region:g.regionId,checkpoint,activated:[...new Set([...g.world.activated,`${checkpoint.region}:${checkpoint.index}`])],location,monsters:(g.arenaScene?.enemies||g.enemies).filter(e=>!e.boss&&!e.summoned).map(e=>({id:e.id,type:e.type,hp:e.hp,respawn:Math.max(0,e.respawn)}))}});
 }
 export class LocalSession {
@@ -88,7 +88,7 @@ export class LocalSession {
  async saveOne(i){if(!this.active.has(i))return {player:i,ok:true};try{const {profile,slot}=this.selections[i];await profile.save(slot,captureProgress(this.games[i]));return {player:i,ok:true};}catch(error){return {player:i,ok:false,error:error.message,conflict:!!this.selections[i].profile.blocked?.has(this.selections[i].slot)};}}
  saveAll(){return Promise.all([...this.active].map(i=>this.saveOne(i)));}
  async leave(i){
-  if(!this.active.has(i))return {ok:true};this.leaving.add(i);this.pause();const saved=await this.saveOne(i);
+  if(!this.active.has(i))return {ok:true};this.games[i].powers.end('niixxii');this.leaving.add(i);this.pause();const saved=await this.saveOne(i);
   // On failure the player stays signed in with their pending checkpoint, allowing a safe retry.
   this.leaving.delete(i);if(!saved.ok)return saved;
   this.selections[i].profile.activeSlots?.delete(this.selections[i].slot);

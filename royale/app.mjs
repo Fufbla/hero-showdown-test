@@ -1,3 +1,4 @@
+import {possessionTime} from './niixxii.mjs';
 import {encodeRuntime,decodeRuntime} from './multiplayer/runtime.mjs';
 import {MenuGamepad} from './menu-gamepad.mjs';
 import {backRoute,hasResumeActions} from './menu-navigation.mjs';
@@ -354,7 +355,7 @@ function openRoster(){if(online()){multiplayerMenu.open();return;}if(!game.canSa
 function continueHero(index){
   const linked=localStore.slot(index);if(linked&&multiplayerMenu.isLinked(linked.id)){activeSlot=index;multiplayerMenu.open();void multiplayerMenu.run(()=>multiplayerMenu.connect());return;}
   const slot=store.slot(index);if(!slot)return;if(slot.snapshot.legendary.revision&&!ledger){say('This hero needs its permanent progress record. '+ledgerError,9);return;}
-  activeSlot=index;activeId=slot.id;game=new Game({save:slot.snapshot,testPowers:v2TestHero});startPatrol(true);
+  activeSlot=index;activeId=slot.id;game=new Game({save:slot.snapshot,testPowers:v2TestHero});restorePossessionCooldown();startPatrol(true);
 }
 async function openCreator(index=activeSlot,isEdit=true){
   if(isEdit&&!canLeaveMenu())return;
@@ -452,6 +453,7 @@ function handleEvents() {
   const events = game.drain(), leveled = events.some(e => e.type === 'level');
   if(codePlay&&events.some(e=>['level','boss-defeated','legendary-clear-ready','loot-picked','world-portal','tree'].includes(e.type)))queueMicrotask(sendCodeProgress);
   for (const event of events) {
+    if(event.type==='possession-missed')say(event.message,2);
     if(event.type==='legendary-clear-ready'&&!online()){const revision=game.legendary.revision;if(game.prepareLegendaryVictory())startCritical(revision,game.save());}
     if(event.type==='tree')openTree();
     if(event.type==='world-portal')openWorld('portal');
@@ -522,14 +524,28 @@ function updateHud() {
 
 }
 function updatePowers(){
+  const clock=$('spirit-clock'),remaining=possessionTime(game);
+  if(clock){
+    clock.hidden=!remaining;
+    clock.classList.toggle('urgent',remaining>0&&remaining<=3);
+    if(remaining){
+      const boss=$('boss-hud'),hud=$('hud'),bottom=selector=>hud.querySelector(selector).getBoundingClientRect().bottom;
+      const limit=Math.max(bottom('.hero-hud'),bottom('.world-status'),boss.hidden?0:boss.getBoundingClientRect().bottom);
+      clock.style.top=Math.round(limit+9)+'px';
+      hudText(clock,'Niixxii · '+Math.ceil(remaining)+'s');
+    }
+  }
   const merge=game.mergeAbility();$('power-bar').classList.toggle('has-merge',!!merge);
   const canEdit = screen==='play' && game.canSave() && !criticalPending && !powerUpgrades.busy;
   $('edit-hud-powers').disabled = !canEdit;
   for(const [i,b] of powerButtons.entries()){
     const special=i===ACTIVE_SLOTS,id=special?merge?.id:game.powers.data.equipped[i],def=special?merge:POWERS[id],active=id&&(special?game.mergeEffects.some(e=>e.id===id&&!e.ended):!!game.powers.active[id]),cooldown=id&&(special?(game.mergeCooldowns[id]||0)>0:(game.powers.cooldowns[id]||0)>0),disrupted=!special&&!!id&&id===game.disruptedPower;
-    b.hidden=special&&!merge;hudText(b.querySelector('b'),disrupted?'⊘':def?.icon||'+');hudText(b.querySelector('span'),def?.name||'Empty slot');hudText(b.querySelector('kbd'),input.controls.keys[`power${i}`][0].replace('Digit','').replace('Key',''));
+    if(id==='niixxii')b.dataset.spirit='yes';else if(b.dataset.spirit)delete b.dataset.spirit;
+    if(id==='niixxii'&&cooldown)b.dataset.rest=Math.ceil(game.powers.cooldowns[id])+'s';
+    else if(b.dataset.rest)delete b.dataset.rest;
+    b.hidden=special&&!merge;hudText(b.querySelector('b'),disrupted?'⊘':def?.icon||'+');hudText(b.querySelector('span'),id==='niixxii'&&active?'Exit · '+Math.ceil(remaining)+'s':id==='niixxii'&&cooldown?b.dataset.rest:def?.name||'Empty slot');hudText(b.querySelector('kbd'),input.controls.keys[`power${i}`][0].replace('Digit','').replace('Key',''));
     b.classList.toggle('cooldown',!!cooldown);b.classList.toggle('active',!!active);b.classList.toggle('disrupted',!!disrupted);b.classList.toggle('flight-locked',!!(game.powers.flying&&def?.offensive&&id!=='fireball'));b.disabled=screen!=='play'||game.hero.dead||!!disrupted||!!criticalPending||(!id&&(special||!canEdit));
-    hudAttr(b,'aria-label',!id&&!special?`Choose a power for empty slot ${i+1}`:`${def?.name||`Power slot ${i+1}`}${disrupted?' · disrupted until boss reaches half health':cooldown?' · recovering':active?(id==='flight'?' · flying, press to cancel':' · active'):' · ready'}${special?' · protected bonus power':''}`);hudAttr(b,'aria-pressed',String(!!active));
+    hudAttr(b,'aria-label',!id&&!special?`Choose a power for empty slot ${i+1}`:`${def?.name||`Power slot ${i+1}`}${disrupted?' · disrupted until boss reaches half health':cooldown?' · recovering':active?(id==='niixxii'?' · Press to exit · '+Math.ceil(remaining)+'s':id==='flight'?' · flying, press to cancel':' · active'):' · ready'}${special?' · protected bonus power':''}`);hudAttr(b,'aria-pressed',String(!!active));
   }
   updateCompactSlots(canEdit,game);
   hudText($('power-context'),game.disruptedPower?'ONE POWER DISRUPTED · restored at half boss HP':game.powers.flying?'FLIGHT · steer with directions · double-tap Jump to cancel':game.inCombat()?'IN COMBAT':game.powers.data.levels.flight?(game.powers.cooldowns.flight>0?`Flight recovering · ${Math.ceil(game.powers.cooldowns.flight)} s`:'Press Jump three times to fly · no power slot needed'):game.powers.data.points?`${game.powers.data.points} Power Points · ↑ at Tree of Eris`:'Manage powers at the Tree of Eris');
@@ -579,7 +595,23 @@ for(const kind of ['music','effects']){const slider=$('volume-'+kind);slider.val
 document.addEventListener('visibilitychange',()=>{
   if (document.hidden) { audio.update(musicScene(game),false);persist(); }
 });
-window.addEventListener('pagehide',persist);
+// An unsafe exit cannot write a checkpoint. Preserve the cooldown in this tab.
+function recoveryKey(){return storagePrefix+'niixxii:recovery:'+activeId;}
+function restorePossessionCooldown(){
+  if(!activeId||!game.powers.data.levels.niixxii)return;
+  try{
+    const key=recoveryKey(),seconds=Number(sessionStorage.getItem(key));
+    if(seconds>0&&seconds<=30)game.powers.cooldowns.niixxii=Math.max(seconds,game.powers.cooldowns.niixxii||0);
+    sessionStorage.removeItem(key);
+  }catch{}
+}
+window.addEventListener('pagehide',()=>{
+  game.powers.end('niixxii');
+  const result=persist();
+  if(game.started&&activeId&&game.powers.cooldowns.niixxii&&(!result?.ok||result.skipped)){
+    try{sessionStorage.setItem(recoveryKey(),String(game.powers.cooldowns.niixxii));}catch{}
+  }
+});
 window.addEventListener('storage',e=>{if(storagePrefix||store.cloud||e.key!==PROFILE_KEY)return;if(game.started)persist();else{store.load();renderRoster();}});
 // Keyboard focus stays in the active panel. Tabs also support arrow-key navigation.
 document.addEventListener('keydown',e=>{

@@ -40,6 +40,7 @@ export class PowerMenu {
     for (const id of owned) {
       const def = POWERS[id], button = node('button', undefined, 'picker-power');
       const reason = hudEquipError(game, slot, id);
+      if(id==='niixxii')button.dataset.spirit='yes';
       button.append(node('b', def.icon), node('strong', def.name), node('small', reason || `Level ${game.powers.data.levels[id]}`));
       button.disabled = !!reason;
       button.onclick = () => choose(id);
@@ -109,17 +110,17 @@ export class PowerMenu {
       label.append(select);chooser.append(label,upgrade);list.before(chooser);
     }
     const select=$('mobile-power-select');select.replaceChildren();
-    for(const id of POWER_IDS){const option=node('option',`${POWERS[id].name} · Lv ${g.powers.data.levels[id]}/${POWER_CAP}`);option.value=id;select.append(option);}
+    for(const id of POWER_IDS){const option=node('option',`${POWERS[id].name} · Lv ${g.powers.data.levels[id]}/${POWER_CAP}`);if(g.hero.level<POWERS[id].requiredLevel)option.textContent='Niixxii · Locked until level 99';option.value=id;select.append(option);}
     select.value=this.selected;select.disabled=this.busy;
     const upgrade=$('mobile-power-upgrade'),level=g.powers.data.levels[this.selected];
-    upgrade.textContent=level===POWER_CAP?'Max level':'Upgrade +1';
+    upgrade.textContent=g.hero.level<POWERS[this.selected].requiredLevel?'Locked · Lv 99':level===POWER_CAP?'Max level':'Upgrade +1';
     upgrade.setAttribute('aria-label',`Upgrade ${POWERS[this.selected].name} by one level`);
     upgrade.disabled=this.busy||!g.upgradePreview(this.selected,1).ok;
 
     for(const id of POWER_IDS){
       const def=POWERS[id],row=node('div',undefined,'power-row'),choice=node('button',undefined,'power-choice'),arrow=node('button','↑','power-upgrade');
       choice.type=arrow.type='button';choice.dataset.power=id;choice.setAttribute('aria-pressed',String(this.selected===id));
-      choice.append(node('b',def.icon),node('span',def.name),node('small',`Level ${g.powers.data.levels[id]} / ${POWER_CAP}${g.powers.data.levels[id]===POWER_CAP?" ★":""}${def.passive?' · PASSIVE':''}`));
+      choice.append(node('b',def.icon),node('span',def.name),node('small',g.hero.level<def.requiredLevel?'Locked · Hero level 99':`Level ${g.powers.data.levels[id]} / ${POWER_CAP}${g.powers.data.levels[id]===POWER_CAP?" ★":""}${def.passive?' · PASSIVE':''}`));
       choice.onclick=()=>{this.selected=id;this.renderList();this.detail();};
       arrow.dataset.upgrade=id;arrow.setAttribute('aria-label',`Upgrade ${def.name} by one level`);arrow.title='1 Power Point · reset available for 1,000 coins';
       arrow.disabled=this.busy||!g.upgradePreview(id,1).ok;
@@ -151,7 +152,13 @@ export class PowerMenu {
   detail(){
     const g=this.getGame(),id=this.selected,def=POWERS[id],level=g.powers.data.levels[id],panel=$('power-detail');panel.replaceChildren();
     if(level&&!def.passive){const actions=node('div',undefined,'slot-actions');for(let slot=0;slot<ACTIVE_SLOTS;slot++){const b=node('button',`Assign to Slot ${slot+1}`,'secondary');b.disabled=!g.canSave()||this.busy;b.onclick=async()=>{if(this.busy)return;this.busy=true;const r=await this.upgrades.equip(slot,id);this.busy=false;this.message=r.ok?`${def.name} assigned to Slot ${slot+1}.`:r.error;if(r.ok)this.persist();this.open();};actions.append(b);}panel.append(actions);}
-    panel.append(node('div',def.passive?'PASSIVE SUPERPOWER':'ACTIVE SUPERPOWER','eyebrow'),node('h3',def.name),node('p',def.summary));
+    panel.append(node('div',id==='niixxii'?'ACTIVE · MONSTER POSSESSION':def.passive?'PASSIVE SUPERPOWER':'ACTIVE SUPERPOWER','eyebrow'),node('h3',def.name),node('p',def.summary));
+    if(id==='niixxii'){
+      const current=level?(level+4)+' s':'Unlearned';
+      const next=level===POWER_CAP?'Maximum rank':'Next rank '+(level+5)+' s';
+      panel.append(node('p',(g.hero.level<99?'Locked until hero level 99. ':'')+
+        'Possession '+current+' · '+next+' · 30 s cooldown. Press the same slot again to exit.','spirit-info'));
+    }
     const preview=node('div');preview.id='upgrade-preview';panel.append(preview);
     const table=node('table'),head=node('tr');for(const label of ['Ability',`Level ${level}`])head.append(node('th',label));const thead=node('thead');thead.append(head);table.append(thead);
     const body=node('tbody'),stats=powerStats(id,Math.max(1,level),{heroLevel:g.hero.level,equipment:g.equipment});

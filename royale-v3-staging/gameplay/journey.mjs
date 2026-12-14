@@ -126,6 +126,7 @@ export const journeyMethods={
   },
   loadRegion(id,{x,y,checkpoint=false}={}){
     if(this.treeVisit)return false;
+    this.powers.end('niixxii');
     if(this.arenaScene)this.leaveBoss('travel');
     this.powers.cancelEffects();this.hero.attack=null;this.hero.attackBuffer=null;this.clearEnemyShots();
     this.regionId=id;this.world.region=id;this.camps=regionCamps(id);this.surfaces=regionSurfaces(id);
@@ -140,7 +141,8 @@ export const journeyMethods={
   // Retired menu command: only defeat may call respawn.
   returnCheckpoint(){return false;},
   enterBoard(index){
-    if(index===this.board)return;this.board=index;
+    if(index===this.board)return;
+    this.powers.end('niixxii');this.board=index;
     const key=`${this.regionId}:${index}`,returning=!!this.world.visits[key];this.world.visits[key]=(this.world.visits[key]||0)+1;
     if(returning)for(const e of this.enemies)if(boardIndex(e.spawnX)===index&&e.state==='dead')e.respawn=0;
     this.emit('board');

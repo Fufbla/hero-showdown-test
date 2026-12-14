@@ -61,6 +61,7 @@ export const legendaryMethods={
   this.startLegendaryScene(id,mode);this.emit('boss-entry',{snapshot});return true;
  },
  startLegendaryScene(id,mode='restart'){
+  this.powers.end('niixxii');
   const h=this.hero,defeated=!!this.legendary.defeated[id];mode=defeated?'cleared':mode;
   this.arenaScene={legendary:id,region:this.regionId,cleared:mode==='cleared',returnLocation:{x:h.x,y:h.y,face:h.face},surfaces:this.surfaces,enemies:this.enemies,camps:this.camps};
   this.powers.cancelEffects();this.cancelMergeEffects();this.clearEnemyShots();this.legendaryHazards=[];this.surfaces=arenaSurfaces();this.camps=[];

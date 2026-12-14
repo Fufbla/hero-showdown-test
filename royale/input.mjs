@@ -51,6 +51,10 @@ export class Input {
         if (error.name !== 'NotFoundError') throw error;
       }
     };
+    // A tap may reach the game frame before its focus event.
+    root.addEventListener('pointerdown',e=>{
+      if(this.enabled&&this.interrupted&&e.isTrusted&&!document.hidden&&e.target.closest?.('[data-control],#stick'))restore();
+    },{capture:true,signal:this.abort.signal});
     for (const b of root.querySelectorAll('[data-control]')) {
       listen(b,'pointerdown', e => {
         if (!this.enabled || this.interrupted || e.button !== 0 || this.pointers.has(e.pointerId)) return;
