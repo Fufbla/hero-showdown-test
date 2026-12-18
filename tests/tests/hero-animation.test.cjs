@@ -1,6 +1,8 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const root=path.resolve(__dirname,'../dist'),core=require('../dist/assets/animation/motion-core.js'),profiles=require('../dist/assets/animation/hero-atlases.js');
+const checkout=path.resolve(__dirname,'../..');
+const root=fs.existsSync(path.join(checkout,'index.html'))?checkout:path.resolve(__dirname,'../dist');
+const core=require(path.join(root,'assets/animation/motion-core.js')),profiles=require(path.join(root,'assets/animation/hero-atlases.js'));
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8'),combo=fs.readFileSync(path.join(root,'assets/js/combat-combos.js'),'utf8');
 function fn(src,name){const start=src.indexOf('function '+name+'(');assert.ok(start>=0,name);let open=src.indexOf('{',start),depth=1,i=open+1;for(;depth&&i<src.length;i++){if(src[i]==='{')depth++;if(src[i]==='}')depth--;}return src.slice(start,i);}
 const heroes=vm.runInNewContext(html.match(/const heroes=(\[[^\n]+?\]);/)[1]),defs=JSON.parse(html.match(/const atlasDefinitions=(\[[^\n]+?\]);/)[1]);
@@ -47,4 +49,36 @@ for(let index=0;index<3;index++){
  test(profiles[index].name+' buffers late stun input once, respects held block, then resumes',()=>{const c=combat(index);c.hero.stun=.05;c.action('punch');assert.equal(c.hero.pendingAttack,undefined);assert.equal(c.hero.buffer.key,'punch');c.heldKeys.block=true;advance(c,.05,120);assert.equal(c.hits.length,0);c.heldKeys.block=false;advance(c,1,120);assert.equal(c.hits.length,1);assert.equal(c.hero.buffer,null);});
 }
 test('knockdown and active specials cannot queue late-stun attacks',()=>{for(const key of ['knockdown','special']){const c=combat(2);c.hero[key]=.05;c.action('kick');assert.equal(c.hero.buffer,undefined);assert.equal(c.hero.pendingAttack,undefined);}});
-test('all runtime assets and both entry points resolve to identical checked-in game content',()=>{assert.equal(html,fs.readFileSync(path.join(root,'hero-showdown.html'),'utf8'));for(const m of html.matchAll(/(?:src|href)="(assets\/[^"?]+)(?:\?[^"]*)?"/g))assert.ok(fs.existsSync(path.join(root,m[1])),m[1]);for(const p of profiles)for(const s of p.sheets)assert.ok(fs.existsSync(path.join(root,'assets/animation',s.file)));});
+test('a fast punch tap during startup survives recovery and fires once',()=>{
+ const c=combat();c.action('punch');advance(c,.033,120);c.action('punch');
+ assert.equal(c.hero.buffer.key,'punch');
+ advance(c,1,120);
+ assert.deepEqual(c.hits,[heroes[0].damage,heroes[0].damage]);
+ assert.equal(c.hero.buffer,null);
+});
+test('the walk cycle stops when the opponent blocks all forward travel',()=>{
+ const c=combat();c.boss.x=1120;c.hero.x=1015;c.heldKeys.right=true;
+ advance(c,.15,120);
+ assert.equal(c.hero.x,1015);
+ assert.equal(c.hero.walkCycle,0);
+ assert.equal(c.animationState(),'idle');
+});
+test('movement and shorter landing poses are rendered before the next stride',async()=>{
+ const {c,calls}=await renderer();const p=c.hero;
+ p.state='walk';p.landing=.075;c.fighter(p.x,p.y);
+ assert.equal(c.HealthiaAnimation.inspect().pose,107);
+ p.landing=.03;c.fighter(p.x,p.y);
+ assert.equal(c.HealthiaAnimation.inspect().state,'walk');
+ p.state='punch';p.anim=.2;p.pendingAttack={key:'punch',elapsed:.01,startup:.12,active:.075,duration:.36};
+ c.syncAnimation(1/120);p.x+=4;c.syncAnimation(1/120);c.HealthiaAnimation.beginFrame(100);
+ c.fighter(p.x,p.y);assert.deepEqual(calls.at(-2).position,[262,p.y]);
+});
+test('all three game links load the shared motion code and current assets',()=>{
+ const routes=root===checkout?['index.html','hero-showdown.html','game.html']:['index.html','hero-showdown.html'];
+ for(const file of routes){
+  const source=fs.readFileSync(path.join(root,file),'utf8');
+  for(const name of ['animationState','action','stepHero'])assert.equal(fn(source,name),fn(html,name),file);
+  for(const match of source.matchAll(/(?:src|href)="(assets\/[^"?]+)(?:\?[^"]*)?"/g))assert.ok(fs.existsSync(path.join(root,match[1])),match[1]);
+ }
+ for(const p of profiles)for(const s of p.sheets)assert.ok(fs.existsSync(path.join(root,'assets/animation',s.file)));
+});

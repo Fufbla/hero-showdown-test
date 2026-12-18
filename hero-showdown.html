@@ -408,7 +408,7 @@ function animationState(){
  if(hero.dash)return hero.dash.back?'dash-back':'dash-forward';
  if(hero.y<GROUND-.5)return hero.vy<0?'jump':'fall';
  if(hero.block)return 'block';
- if(Math.abs(hero.vx)>12)return 'walk';
+ if(hero.walking!==false&&Math.abs(hero.vx)>12)return 'walk';
  return 'idle';
 }
 
@@ -536,7 +536,12 @@ function action(k,fromBuffer=false){
   return;
  }
  if(hero.anim>0||((k==='punch'||k==='kick')&&hero.cd>1e-7)){
-  if(!fromBuffer&&['jump','punch','kick','special'].includes(k))hero.buffer={key:k,ttl:.11};
+  if(!fromBuffer&&['jump','punch','kick','special'].includes(k)){
+   // Preserve one deliberate follow-up through the current move's recovery.
+   // Combo recognition has priority and still requires a fresh input edge.
+   const wait=hero.anim>0?hero.anim:hero.cd;
+   hero.buffer={key:k,ttl:window.HealthiaAnimation?.active()?wait+.11:.11};
+  }
   return;
  }
  if(k==='jump'&&hero.jumps<2){hero.vy=hero.jumps?-510:-610;hero.jumps++;hero.block=false;hero.landing=0;combatSound('whoosh',.45);burst(hero.x,hero.y,12,'#ecffba');}
@@ -557,15 +562,20 @@ function stepHero(dt){
  hero.block=held('block')&&hero.y>=GROUND&&!locked&&!hero.dash&&hero.special<=0&&hero.anim<=0;
  const move=(held('right')?1:0)-(held('left')?1:0),wasDashing=!!hero.dash;
  const canMove=!locked&&!wasDashing&&!hero.block&&hero.special<=0&&hero.anim<=0;
- const limits=heroStageBounds(),oldX=hero.x;
+ const limits=heroStageBounds(),oldX=hero.x,grounded=hero.y>=GROUND;
  if(wasDashing)stepDash(dt,limits);
  else{
   if(locked)hero.vx*=Math.exp(-7*dt);
-  else{const target=canMove?move*heroes[selected].speed:0,accel=heroes[selected].speed*(move&&canMove?11:15);hero.vx+=clamp(target-hero.vx,-accel*dt,accel*dt);}
+  else{
+   const speed=heroes[selected].speed,target=canMove?move*speed:0;
+   // A grounded fighter plants before reversing and braces during a strike.
+   const rate=grounded?(target?(target*hero.vx<0?24:11):(hero.anim>0?26:19)):(target?11:15);
+   hero.vx+=clamp(target-hero.vx,-speed*rate*dt,speed*rate*dt);
+  }
   hero.x=clamp(hero.x+hero.vx*dt*atomSlowFactor(),limits.min,limits.max);
   if(hero.x===limits.min||hero.x===limits.max)hero.vx=0;
  }
- if(canMove&&hero.y>=GROUND&&Math.abs(hero.vx)>12){hero.walkCycle+=(hero.x-oldX)*hero.face/hero.stride;}else hero.idleTime+=dt;
+ const attemptedStep=hero.x-oldX;
  const wasAir=hero.y<GROUND-.1;hero.vy+=1500*dt;hero.y+=hero.vy*dt;
  if(hero.y>=GROUND){hero.y=GROUND;hero.vy=0;hero.jumps=0;if(wasAir){hero.landing=.09;if(hero.knockdown>0&&!hero.fallLanded){hero.fallLanded=true;combatSound('fall',1);burst(hero.x,GROUND,12,'#e8dcad');}else combatSound('fall',.28);}}
  if(!spreeInvisible()&&Math.abs(hero.x-boss.x)<105&&hero.y>GROUND-130&&!(hero.special>0&&selected===2)){
@@ -573,6 +583,13 @@ function stepHero(dt){
   hero.x=clamp(hero.x+sign*gap/2,limits.min,limits.max);boss.x=clamp(boss.x-sign*(gap-Math.abs(hero.x-before)),150,1120);
   if(Math.abs(hero.x-boss.x)<105)hero.x=clamp(boss.x+sign*105,limits.min,limits.max);
  }
+ // Drive the walk from real ground travel after the stage and pushbox clamps.
+ const travel=hero.x-oldX;
+ const walkTravel=canMove&&grounded&&travel*attemptedStep>0?
+  Math.sign(travel)*Math.min(Math.abs(travel),Math.abs(attemptedStep)):0;
+ hero.walking=Math.abs(walkTravel)>dt*10&&hero.y>=GROUND;
+ if(hero.walking)hero.walkCycle+=walkTravel*hero.face/hero.stride;
+ else hero.idleTime+=dt;
  stepComboMotion(dt,limits);resolveHeroAttack(dt);
  // Consume a recent command on the actual recovery boundary, before selecting a pose.
  if(window.HealthiaAnimation?.active()&&!hero.pendingAttack&&hero.comboChain?.queue.length)stepHeroCombo(0);
@@ -2823,7 +2840,7 @@ let last=0;
   sync();
 })();
 
-</script><script src="assets/js/combat-combos.js?v=mobile2"></script><script src="assets/js/story-mode.js?v=2"></script><script src="assets/js/story-team.js?v=public1"></script><script src="assets/cave/cave-core.js"></script><script src="assets/cave/cave-audio.js"></script><script src="assets/cave/cave-tunnel.js"></script><script src="assets/cave/cave-renderer.js"></script><script src="assets/cave/cave-intro.js"></script><script src="assets/cave/cave-scene.js?v=public1"></script><script src="assets/js/story-cave.js?v=chaptercodes1"></script><link rel="stylesheet" href="assets/battle-input.css?v=2"><script src="assets/js/battle-input.js?v=4"></script><link rel="stylesheet" href="assets/shore/shore.css?v=4"><script src="assets/shore/shore-core.js?v=3"></script><script src="assets/shore/boss-core.js?v=2"></script><script src="assets/shore/story-shore.js?v=9"></script><script src="assets/shore/boss-renderer.js?v=3"></script><script src="assets/shore/shore-renderer.js?v=4"></script><script src="assets/harbor/harbor-core.js?v=1"></script><script src="assets/harbor/harbor-stage.js?v=1"></script><script src="assets/tempest/tempest-core.js?v=1"></script><script src="assets/tempest/tempest-stage.js?v=1"></script><script src="assets/bushman/bushman-core.js?v=1"></script><script src="assets/bushman/bushman-fighter.js?v=1"></script><script src="assets/bushman/bushman-renderer.js?v=1"></script><link rel="stylesheet" href="assets/story-chapters.css?v=1"><script src="assets/js/story-chapters.js?v=1"></script><script src="assets/animation/motion-core.js?v=2"></script><script src="assets/animation/hero-atlases.js?v=2"></script><script src="assets/animation/summy-motion.js?v=2"></script><script src="assets/animation/wastelander-core.js?v=1"></script><script src="assets/animation/wastelander-atlas.js?v=1"></script><script src="assets/animation/wastelander-motion.js?v=1"></script><script src="assets/animation/styro-core.js?v=1"></script><script src="assets/animation/styro-atlas.js?v=1"></script><script src="assets/animation/styro-motion.js?v=1"></script><script src="assets/animation/styrodog-core.js?v=1"></script><script src="assets/animation/styrodog-atlas.js?v=1"></script><script src="assets/animation/styrodog-motion.js?v=1"></script><script src="assets/animation/sonic-tusk-core.js?v=1"></script><script src="assets/animation/sonic-tusk-atlas.js?v=1"></script><script src="assets/animation/sonic-tusk-motion.js?v=1"></script><script src="assets/animation/venomis-thornbear-core.js?v=1"></script><script src="assets/animation/venomis-thornbear-atlas.js?v=1"></script><script src="assets/animation/venomis-thornbear-motion.js?v=1"></script><script src="assets/animation/atomdust-core.js?v=1"></script><script src="assets/animation/atomdust-motion.js?v=1"></script><script src="assets/animation/lightening-spree-core.js?v=1"></script><script src="assets/animation/lightening-spree-atlas.js?v=1"></script><script src="assets/animation/lightening-spree-motion.js?v=1"></script><script src="assets/animation/bushman-animation-core.js?v=1"></script><script src="assets/animation/bushman-animation-atlas.js?v=1"></script><script src="assets/animation/bushman-animation-motion.js?v=1"></script><script src="assets/animation/air-pollution-core.js?v=1"></script><script src="assets/animation/air-pollution-atlas.js?v=1"></script><script src="assets/animation/air-pollution-motion.js?v=1"></script><script>
+</script><script src="assets/js/combat-combos.js?v=mobile2"></script><script src="assets/js/story-mode.js?v=2"></script><script src="assets/js/story-team.js?v=public1"></script><script src="assets/cave/cave-core.js"></script><script src="assets/cave/cave-audio.js"></script><script src="assets/cave/cave-tunnel.js"></script><script src="assets/cave/cave-renderer.js"></script><script src="assets/cave/cave-intro.js"></script><script src="assets/cave/cave-scene.js?v=public1"></script><script src="assets/js/story-cave.js?v=chaptercodes1"></script><link rel="stylesheet" href="assets/battle-input.css?v=2"><script src="assets/js/battle-input.js?v=4"></script><link rel="stylesheet" href="assets/shore/shore.css?v=4"><script src="assets/shore/shore-core.js?v=3"></script><script src="assets/shore/boss-core.js?v=2"></script><script src="assets/shore/story-shore.js?v=9"></script><script src="assets/shore/boss-renderer.js?v=3"></script><script src="assets/shore/shore-renderer.js?v=4"></script><script src="assets/harbor/harbor-core.js?v=1"></script><script src="assets/harbor/harbor-stage.js?v=1"></script><script src="assets/tempest/tempest-core.js?v=1"></script><script src="assets/tempest/tempest-stage.js?v=1"></script><script src="assets/bushman/bushman-core.js?v=1"></script><script src="assets/bushman/bushman-fighter.js?v=1"></script><script src="assets/bushman/bushman-renderer.js?v=1"></script><link rel="stylesheet" href="assets/story-chapters.css?v=1"><script src="assets/js/story-chapters.js?v=1"></script><script src="assets/animation/motion-core.js?v=3"></script><script src="assets/animation/hero-atlases.js?v=2"></script><script src="assets/animation/summy-motion.js?v=3"></script><script src="assets/animation/wastelander-core.js?v=1"></script><script src="assets/animation/wastelander-atlas.js?v=1"></script><script src="assets/animation/wastelander-motion.js?v=1"></script><script src="assets/animation/styro-core.js?v=1"></script><script src="assets/animation/styro-atlas.js?v=1"></script><script src="assets/animation/styro-motion.js?v=1"></script><script src="assets/animation/styrodog-core.js?v=1"></script><script src="assets/animation/styrodog-atlas.js?v=1"></script><script src="assets/animation/styrodog-motion.js?v=1"></script><script src="assets/animation/sonic-tusk-core.js?v=1"></script><script src="assets/animation/sonic-tusk-atlas.js?v=1"></script><script src="assets/animation/sonic-tusk-motion.js?v=1"></script><script src="assets/animation/venomis-thornbear-core.js?v=1"></script><script src="assets/animation/venomis-thornbear-atlas.js?v=1"></script><script src="assets/animation/venomis-thornbear-motion.js?v=1"></script><script src="assets/animation/atomdust-core.js?v=1"></script><script src="assets/animation/atomdust-motion.js?v=1"></script><script src="assets/animation/lightening-spree-core.js?v=1"></script><script src="assets/animation/lightening-spree-atlas.js?v=1"></script><script src="assets/animation/lightening-spree-motion.js?v=1"></script><script src="assets/animation/bushman-animation-core.js?v=1"></script><script src="assets/animation/bushman-animation-atlas.js?v=1"></script><script src="assets/animation/bushman-animation-motion.js?v=1"></script><script src="assets/animation/air-pollution-core.js?v=1"></script><script src="assets/animation/air-pollution-atlas.js?v=1"></script><script src="assets/animation/air-pollution-motion.js?v=1"></script><script>
 Promise.all([atlas,dogAtlas,windFX,rockFX,dashSheet,pedestrianSheet,...animationSheets,...comboSheets,finishAtlas,backdrop,sonicAtlas,sonicFX,venomAtlas,venomHD,styroAtlas,styroMotionSheet,wasteAtlas,wasteMotionSheet,...venueImages,atomImage,atomDebris,atomSmoke,spreeSheet,dogMotionSheet,sonicMotionSheet,bearMotionSheet,trainerMotionSheet].map(im=>im.complete&&im.width?Promise.resolve():new Promise((resolve,reject)=>{im.onload=resolve;im.onerror=reject}))).then(()=>{loaded=true;showTitle();window.HealthiaIntro?.start()}).catch(()=>{window.HealthiaIntro?.dismiss();overlay.innerHTML='<div class="panel"><h2>Artwork could not load.</h2><p>Please reload.</p></div>'});
 showTitle();
 requestAnimationFrame(frame);
