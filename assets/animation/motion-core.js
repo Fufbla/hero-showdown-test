@@ -25,15 +25,21 @@
    return sample([25,27,115,108],(e-end)/(a.duration-end));
   }
   if(a.kick){
-   if(stage==='startup')return sample(link?[112,113,10,11]:[115,113,10,11],e/s);
+   if(stage==='startup')return sample(link?[111,113,10,11]:[115,113,10,11],e/s);
    if(stage==='active')return 12; // exact original contact art and hitbox
-   return sample([114,113,115,108],(e-end)/(a.duration-end));
+   return sample(link?[114,113,115]:[114,113,115,108],(e-end)/(a.duration-end));
   }
-  if(stage==='startup')return sample([108,7,8],e/s);
+  if(stage==='startup')return sample(link?[115,7,8]:[108,7,8],e/s);
   if(stage==='active')return 9; // exact original contact art and hitbox
   return sample(link?[8,112,113]:[8,7,111,108],(e-end)/(a.duration-end));
  }
  const WALK=[1,100,2,3,101,4,102,5,6,103];
+ function walkOffset(cycle,stride,face){
+  const progress=phase(phase(cycle)*WALK.length+1e-8);
+  // Ease the planted-boot correction out before the next cel takes the weight.
+  const contact=smooth(progress/.19)*smooth((1-progress)/.19);
+  return face*clamp((.5-progress)*stride/WALK.length,-6,6)*contact;
+ }
  function pose(p){
   if(p.attack)return attackPose(p.attack,p.link);
   switch(p.state){
@@ -44,9 +50,9 @@
    case 'idle':return 120+Math.floor(phase(p.idle/2.4)*4);
    case 'block':return p.age<.045?108:109;
    case 'guard-hit':return p.guard>.07?110:111;
-   case 'jump':return p.age<1/60?104:105;
+   case 'jump':return p.age<.045?104:105;
    case 'fall':return 106;
-   case 'land':return p.landing>.045?107:115;
+   case 'land':return p.landing>(p.moving ? .053 : .041)?107:115;
    case 'hit':return sample([13,132,111],clamp(p.age/.24,0,1));
    case 'knockdown':return p.knockdown>.69?132:p.knockdown>.55?133:134;
    case 'recover':return p.knockdown>.12?134:135;
@@ -71,5 +77,5 @@
   alpha=clamp(alpha,0,1);
   return {x:previous.x+(current.x-previous.x)*alpha,y:previous.y+(current.y-previous.y)*alpha};
  }
- return Object.freeze({clamp,smooth,phase,sample,attackPhase,attackPose,pose,renderPosition,WALK:Object.freeze(WALK)});
+ return Object.freeze({clamp,smooth,phase,sample,attackPhase,attackPose,pose,renderPosition,walkOffset,WALK:Object.freeze(WALK)});
 });

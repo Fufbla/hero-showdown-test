@@ -31,26 +31,27 @@
  })));
  function stateFor(p){
   let state=states.get(p);
-  if(!state){state={previous:null,current:{x:p.x,y:p.y,face:p.face}};states.set(p,state);}
+  if(!state){state={previous:null,current:{x:p.x,y:p.y,face:p.face,cycle:p.walkCycle||0}};states.set(p,state);}
   return state;
  }
  function poseData(){
   const p=hero;let state=animationState();
-  if(state==='idle'&&p.landing>0)state='land';
+  const moving=state==='walk';
+  if((state==='idle'&&p.landing>0)||(moving&&p.landing>.053))state='land';
   const tag=typeof story!=='undefined'&&story.active&&story.tag;
   if(tag&&tag.phase!=='down')state='run';
   return {heroIndex:selected,state,age:p.stateTime||0,cycle:p.walkCycle||0,idle:p.idleTime||0,
-   landing:p.landing||0,guard:p.guardStun||0,knockdown:p.knockdown||0,ending,
+   landing:p.landing||0,moving,guard:p.guardStun||0,knockdown:p.knockdown||0,ending,
    special:p.specialTick||0,dash:p.dash?p.dash.elapsed/p.dash.duration:0,attack:p.anim>0?p.pendingAttack:null,
-   link:p.buffer?.key==='kick'||p.comboChain?.queue?.[0]==='kick'||
-    (p.pendingAttack?.key==='kick'&&p.previousState==='punch'&&p.stateTime<p.pendingAttack.startup),fallback:oldPose()};
+   link:['punch','kick','sweep','uppercut'].includes(p.buffer?.key||p.comboChain?.queue?.[0])||
+    (!!p.pendingAttack&&['punch','kick','sweep','uppercut'].includes(p.previousState)&&p.stateTime<p.pendingAttack.startup),fallback:oldPose()};
  }
  heroPose=function(){return active()&&hero?core.pose(poseData()):oldPose();};
  heroArt=function(index,pose,x,feet,face=1,alpha=1,breath=0){
   const entry=enabled&&entries[index]?.get(pose);
   if(!entry)return oldArt(index,pose>=100?0:pose,x,feet,face,alpha,breath);
   const {canvas,anchor,scale}=entry;
-  ctx.save();ctx.globalAlpha*=alpha;ctx.translate(x,feet);ctx.scale(face*scale,scale);
+  ctx.save();ctx.globalAlpha*=alpha;ctx.translate(x,feet);ctx.scale(face*scale,scale*(1+breath));
   ctx.drawImage(canvas,-anchor[0],-anchor[1],canvas.width,canvas.height);ctx.restore();
  };
  heroStageBounds=function(face=hero.face){
@@ -65,24 +66,34 @@
  };
  fighter=function(x,y,...args){
   if(!active()||!hero)return oldFighter(x,y,...args);
-  const info=poseData(),pose=core.pose(info),p=hero,s=stateFor(p);
+  const info=poseData(),p=hero,s=stateFor(p);
   const tag=typeof story!=='undefined'&&story.active&&story.tag;
   if(tag?.phase==='down')return oldFighter(x,y,...args);
   // Network guests already interpolate positions. Never smooth them twice.
-  const locked=paused||hitStop>0||specialSceneLocked()||coGuest()||!!tag||mode!=='fight'||p.anim>0||p.special>0||p.block;
-  const position=core.renderPosition(s.previous,{x,y,face:p.face},renderAlpha,locked);
+  const locked=paused||hitStop>0||specialSceneLocked()||coGuest()||!!tag||mode!=='fight'||(p.anim>0&&!p.pendingAttack)||p.special>0||p.block;
+  // A face change mirrors the drawing around the same root. Allow its position
+  // to interpolate through the pivot, but never interpolate the facing itself.
+  const position=core.renderPosition(s.previous,{x,y,face:s.previous?.face??p.face},renderAlpha,locked);
+  if(!locked&&info.state==='walk'&&s.previous?.face===p.face&&Math.abs(info.cycle-s.previous.cycle)<.13){
+   info.cycle=s.previous.cycle+(info.cycle-s.previous.cycle)*renderAlpha;
+  }
+  const pose=core.pose(info);
+  const step=info.state==='walk'?core.walkOffset(info.cycle,p.stride||144,p.face):0;
+  let stretch=0;
+  if(info.state==='idle'||info.state==='block')stretch=Math.sin(info.idle*3.2)*.006;
+  if(info.state==='land')stretch=-.022*Math.sin(Math.PI*core.clamp(info.landing/.09,0,1));
   let feet=position.y;
   if(info.state==='defeat')feet=GROUND-Math.max(0,GROUND-(p.defeatY||GROUND))*Math.max(0,1-ending/.38);
   drawComboTrail();
   // Opaque, intact authored figures: no face cross-fades or independent limbs.
-  heroArt(selected,pose,position.x,feet,p.face,1,0);
+  heroArt(selected,pose,position.x+step,feet,p.face,1,stretch);
  };
  const oldSync=syncAnimation;
  syncAnimation=function(dt=0){
   oldSync(dt);if(!active()||!hero)return;
   const s=stateFor(hero);
   if(dt>0)s.previous=s.current;
-  s.current={x:hero.x,y:hero.y,face:hero.face};
+  s.current={x:hero.x,y:hero.y,face:hero.face,cycle:hero.walkCycle||0};
  };
  function beginFrame(ms){
   if(lastFrame&&ms>lastFrame&&ms-lastFrame<250){frameMs.push(ms-lastFrame);if(frameMs.length>600)frameMs.shift();}
